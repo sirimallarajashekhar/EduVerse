@@ -150,6 +150,11 @@
   run(async () => {
     const campuses = await request('campuses');
     select('campus', campuses, (x) => x.name + ' (' + x.code + ')', 'Select campus');
+    // Accounts come from the portal's identity directory; the link stays optional if it is unavailable.
+    if ($('account-user')) {
+      const accounts = await fetch('/bff/identity/users').then((r) => r.ok ? r.json() : []).catch(() => []);
+      select('account-user', accounts.map((x) => ({ id: x.id, name: x.displayName + ' (' + x.email + ')' })), (x) => x.name, 'None');
+    }
     if (campuses.length) {$('campus') ? $('campus').value = campuses[0].id : void 0;await refresh();} else
     notice('Create a campus in Institution Administration first.');
   });

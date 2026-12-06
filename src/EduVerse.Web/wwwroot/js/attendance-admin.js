@@ -30,20 +30,24 @@
     for (const item of items) {const li = document.createElement('li');li.textContent = label(item);target?.append(li);}
   };
   const run = async (work) => {try {await work();status('Attendance administration ready.');} catch (e) {status(e.message);}};
-  async function refreshAttendance() {
-    if (!campus() || !val('enrollment')) return;
+  // Student and staff attendance live on separate pages and load independently.
+  async function refreshStudentAttendance() {
     const enrollmentId = val('enrollment');
-    const [marks, summary, staff] = await Promise.all([
+    if (!campus() || !enrollmentId) return;
+    const [marks, summary] = await Promise.all([
     api('students', 'GET', null, { enrollmentId }),
-    api('students/summary', 'GET', null, { enrollmentId }),
-    api('staff', 'GET', null, { date: val('staff-date') })]
+    api('students/summary', 'GET', null, { enrollmentId })]
     );
     list('student-marks', marks, (m) => m.date + ' · ' + m.scope + ' ' + m.status);
     $('student-summary') ? $('student-summary').textContent = 'Daily records: ' + summary.total +
     ' · Present ' + summary.present + ' · Absent ' + summary.absent +
     ' · Late ' + summary.late + ' · Excused ' + summary.excused +
     ' · Attendance ' + summary.attendancePercent + '%' : void 0;
-    list('staff-marks', staff, (m) => m.staffUserId + ' · ' + m.status);
+  }
+  async function refreshStaffAttendance() {
+    if (!campus() || !val('staff-date')) return;
+    const staff = await api('staff', 'GET', null, { date: val('staff-date') });
+    list('staff-marks', staff, (m) => (people.find((p) => p.id === m.staffUserId)?.displayName || m.staffUserId) + ' · ' + m.status);
   }
   function updateTeachers() {
     const subject = val('subject'),year = val('year');
@@ -53,8 +57,9 @@
   async function updateSlots() {
     if (!campus() || !val('year')) return;
     const slots = await api('timetable', 'GET', null, { academicYearId: val('year') });
-    const lookup = (id) => [...catalog, ...periods, ...people].find((x) => x.id === id)?.name || id;
-    list('timetable-list', slots, (s) => 'Day ' + s.dayOfWeek + ' · ' + lookup(s.classItemId) + ' · ' + lookup(s.subjectId) + ' · ' + lookup(s.periodId));
+    const lookup = (id) => {const x = [...catalog, ...periods, ...people].find((item) => item.id === id);return x?.name || x?.displayName || id;};
+    const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+    list('timetable-list', slots, (s) => (days[s.dayOfWeek - 1] || s.dayOfWeek) + ' · ' + lookup(s.classItemId) + ' · ' + lookup(s.subjectId) + ' · ' + lookup(s.periodId));
     updateTeachers();
   }
   async function refresh() {
@@ -79,8 +84,12 @@
       student, items: await get('/bff/students/' + student.id + '/enrollments?campusId=' + base)
     })))).flatMap((x) => x.items.filter((e) => e.status === 'ACTIVE').map((e) => ({ ...e, studentName: x.student.givenName + ' ' + x.student.familyName })));
     select('enrollment', enrollments, (e) => e.studentName + ' · ' + (catalog.find((i) => i.id === e.academicItemId)?.name || 'Enrollment'), 'Select student enrollment');
+    // View-only pages have no form to fill in, so show the first record's data immediately.
+    if (!$('timetable-form') && years.length && $('year')) $('year').value = years[0].id;
+    if (!$('student-mark-form') && enrollments.length && $('enrollment')) $('enrollment').value = enrollments[0].id;
     if (val('year')) await updateSlots();
-    if (val('enrollment')) await refreshAttendance();
+    await refreshStudentAttendance();
+    await refreshStaffAttendance();
     const metrics = await api('dashboard');
     $('dashboard') ? $('dashboard').textContent = 'Periods ' + metrics.periods + ' · Timetable allocations ' + metrics.timetableSlots +
     ' · Student attendance records ' + metrics.studentMarks + ' · Staff attendance records ' + metrics.staffMarks : void 0;
@@ -111,8 +120,8 @@
   $('campus')?.addEventListener('change', () => run(refresh));
   $('year')?.addEventListener('change', () => run(updateSlots));
   $('subject')?.addEventListener('change', updateTeachers);
-  $('enrollment')?.addEventListener('change', () => run(refreshAttendance));
-  $('staff-date')?.addEventListener('change', () => run(refreshAttendance));
+  $('enrollment')?.addEventListener('change', () => run(refreshStudentAttendance));
+  $('staff-date')?.addEventListener('change', () => run(refreshStaffAttendance));
   const localToday = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   $('student-date') ? $('student-date').value = localToday : void 0;$('staff-date') ? $('staff-date').value = localToday : void 0;
   run(async () => {

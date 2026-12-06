@@ -59,7 +59,7 @@
   }
   function chartExams() {
     const table = el('reports-exam-rows');
-    const values = [...table?.querySelectorAll('tr')].map((row) => {
+    const values = [...(table?.querySelectorAll('tr') || [])].map((row) => {
       const cells = row.querySelectorAll('td');
       if (cells.length !== 6) return null;
       const raw = cells[2].textContent.trim();

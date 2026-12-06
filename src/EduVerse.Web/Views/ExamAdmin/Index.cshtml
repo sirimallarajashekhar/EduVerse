@@ -53,6 +53,7 @@ F,0.00,34.99,0</textarea></div>
   <p id="exam-state" class="small mt-2"></p>
  </section></div>
 </div>
+<section ev-activities="mark-form,mark-list" class="ev-card p-3 mb-3"><label for="assessment" class="form-label">Assessment</label><select id="assessment" form="mark-form" class="form-select" required></select></section>
 <div ev-activities="assessment-form,assessments,mark-form,mark-list" class="row g-3 mb-3">
  <div ev-activities="assessment-form,assessments" class="col-lg-6"><section ev-activities="assessment-form,assessments" class="ev-card p-4 h-100">
 
@@ -71,7 +72,6 @@ F,0.00,34.99,0</textarea></div>
  <div ev-activities="mark-form,mark-list" class="col-lg-6"><section ev-activities="mark-form,mark-list" class="ev-card p-4 h-100">
 
   <form ev-activities="mark-form" data-ev-action="Save draft marks" data-ev-action-key="mark-form" id="mark-form" class="row g-2">
-   <div class="col-12"><label for="assessment" class="form-label">Assessment</label><select id="assessment" class="form-select" required></select></div>
    <div class="col-12"><label for="enrollment" class="form-label">Student enrollment</label><select id="enrollment" class="form-select" required></select></div>
    <div class="col-sm-6"><label for="marks" class="form-label">Obtained marks</label><input id="marks" type="number" min="0" step="0.01" class="form-control"/></div>
    <div class="col-sm-6 d-flex align-items-end"><label><input id="absent" type="checkbox"/> Absent (no numerical marks)</label></div>

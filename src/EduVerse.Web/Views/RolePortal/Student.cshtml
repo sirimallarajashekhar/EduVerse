@@ -5,7 +5,7 @@
 <p class="text-secondary">Timetable, daily attendance, assignments and published results for your own linked student profile.</p></header><p><a class="ev-module-home" href="/portal/student">← All student activities</a></p>
 
 @Html.AntiForgeryToken()
-<section class="ev-card p-3 mb-3" ev-activities="phase23-student-submit,p23-load-work"><label class="form-label" for="p23-campus">Campus ID</label><input form="phase23-student-submit" class="form-control mb-2" id="p23-campus" required/></section><section class="ev-card p-3 mb-3" ev-activities="phase23-student-submit,p23-load-work"><label class="form-label" for="p23-student">Your linked student ID</label><input form="phase23-student-submit" class="form-control mb-2" id="p23-student" required/></section>
+<input type="hidden" id="p23-campus" /><input type="hidden" id="p23-student" />
 <div class="ev-card p-4 mb-3"><label for="links" class="form-label">Choose student</label><select id="links" class="form-select"></select></div>
 <div ev-activities="timetable,attendance,results,assignments,notices" class="row g-3">
 <div ev-activities="timetable" class="col-lg-6"><section ev-activities="timetable" class="ev-card p-4"><div ev-activities="timetable" data-ev-action="View Timetable" data-ev-action-key="timetable" id="timetable"></div></section></div>

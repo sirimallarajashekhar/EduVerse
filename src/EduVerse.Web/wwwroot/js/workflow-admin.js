@@ -8,7 +8,7 @@
   const status = (message) => {$('workflow-status') ? $('workflow-status').textContent = message : void 0;};
   const key = () => crypto.randomUUID();
   async function request(path, method = 'GET', body = null) {
-    if (!uuid(campus())) throw Error('Enter a valid campus UUID.');
+    if (!uuid(campus())) throw Error('Select a campus.');
     const headers = { Accept: 'application/json' };
     if (method !== 'GET') {
       headers.RequestVerificationToken = csrf;
@@ -33,7 +33,7 @@
     run(async () => {
       const employeeId = $('binding-employee')?.value?.trim();
       const userId = $('binding-user')?.value?.trim();
-      if (!uuid(employeeId) || !uuid(userId)) throw Error('Use valid employee and user UUIDs.');
+      if (!uuid(employeeId) || !uuid(userId)) throw Error('Select an employee and a user account.');
       const result = await request('employees/bind-identity', 'POST', { campusId: campus(), employeeId, userId });
       return 'Identity binding: ' + result.status;
     });
@@ -45,7 +45,7 @@
     $('clearance-result') ? $('clearance-result') ? $('clearance-result').textContent = '' : void 0 : void 0;
     run(async () => {
       const employeeId = $('exit-employee')?.value?.trim();
-      if (!uuid(employeeId)) throw Error('Enter a valid employee UUID.');
+      if (!uuid(employeeId)) throw Error('Select an employee.');
       const result = await request('employees/' + employeeId + '/clearance?campusId=' + campus());
       $('clearance-result') ? $('clearance-result') ? $('clearance-result').textContent = result.outstandingAssets + ' outstanding assets.' : void 0 : void 0;
       if (result.outstandingAssets === 0) {
@@ -77,9 +77,48 @@
     event.preventDefault();
     run(async () => {
       const purchaseId = $('purchase-id')?.value?.trim();
-      if (!uuid(purchaseId)) throw Error('Enter a valid purchase UUID.');
+      if (!uuid(purchaseId)) throw Error('Select an ordered purchase.');
       const result = await request('procurement/submit-finance', 'POST', { campusId: campus(), purchaseId });
       return 'Finance request: ' + result.status;
     });
   });
+  // Pick lists are filled from the owning modules; nobody has to type record IDs.
+  const read = async (path) => {
+    const response = await fetch(path, { headers: { Accept: 'application/json' } });
+    if (!response.ok) throw Error('Unable to load records (' + response.status + ').');
+    return response.json();
+  };
+  const fill = (id, items, label, emptyLabel) => {
+    const host = $(id);
+    if (!host) return;
+    host.replaceChildren();
+    for (const item of [{ id: '' }, ...items]) {
+      const option = document.createElement('option');
+      option.value = item.id;option.textContent = item.id ? label(item) : emptyLabel;host.append(option);
+    }
+  };
+  async function loadRecords() {
+    const selected = encodeURIComponent(campus() || '');
+    if (!selected) return;
+    if ($('binding-employee') || $('exit-employee')) {
+      const employees = await read('/hrms/bff/employees?campusId=' + selected);
+      const label = (x) => x.givenName + ' ' + x.familyName + ' · ' + x.employeeNumber + ' · ' + x.status;
+      fill('binding-employee', employees, label, 'Select employee');
+      fill('exit-employee', employees, label, 'Select employee');
+    }
+    if ($('binding-user'))
+    fill('binding-user', await read('/bff/identity/users'), (x) => x.displayName + ' (' + x.email + ')', 'Select user account');
+    if ($('purchase-id')) {
+      const purchases = (await read('/ams/bff/purchases?campusId=' + selected)).filter((x) => x.status === 'ORDERED');
+      fill('purchase-id', purchases, (x) => 'Total ' + x.total + ' · ' + x.id.slice(0, 8), purchases.length ? 'Select purchase' : 'No ordered purchases');
+    }
+  }
+  const load = () => loadRecords().catch((error) => status(error.message));
+  $('campus')?.addEventListener('change', load);
+  (async () => {
+    const campuses = await read('/bff/institution-admin/campuses');
+    fill('campus', campuses, (x) => x.name + ' (' + x.code + ')', 'Select campus');
+    if (campuses.length && $('campus')) $('campus').value = campuses[0].id;
+    await loadRecords();
+  })().catch((error) => status(error.message));
 })();

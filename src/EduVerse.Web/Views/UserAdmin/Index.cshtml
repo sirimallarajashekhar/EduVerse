@@ -22,7 +22,18 @@
       <select id="roleCode" class="form-select"><option value="MEMBER">Member</option><option value="ADMIN">Admin</option></select></div>
     <div class="col-md-2 d-flex align-items-end"><button type="submit" class="btn btn-primary w-100">Invite</button></div>
   </form>
-  <p id="invite-message" role="status" class="small mt-3 mb-0"></p>
+</div>
+<div ev-activities="link-portal" class="ev-card p-4 mb-4">
+  <p class="text-secondary small">Connect a student or parent login to a student record. A parent link needs the parent's login email to match a guardian email saved on that student.</p>
+  <form ev-activities="link-portal" data-ev-action="Link login to student" data-ev-action-key="link-portal" id="link-form" class="row g-3">
+    <div class="col-md-3"><label class="form-label" for="link-campus">Campus</label><select id="link-campus" class="form-select" required></select></div>
+    <div class="col-md-3"><label class="form-label" for="link-student">Student</label><select id="link-student" class="form-select" required></select></div>
+    <div class="col-md-3"><label class="form-label" for="link-user">Login</label><select id="link-user" class="form-select" required></select></div>
+    <div class="col-md-2"><label class="form-label" for="link-relationship">Relationship</label>
+      <select id="link-relationship" class="form-select"><option value="PARENT">Parent</option><option value="SELF">Student (self)</option></select></div>
+    <div class="col-md-1 d-flex align-items-end"><button type="submit" class="btn btn-primary w-100">Link</button></div>
+  </form>
+  <p id="link-message" role="status" class="small mt-3 mb-0"></p>
 </div>
 <div ev-activities="user-rows" class="ev-card p-4">
 
@@ -34,6 +45,8 @@
   </div>
 </div>
 
-@section Scripts { <script src="~/js/user-admin.js" asp-append-version="true"></script> }
+<p id="invite-message" role="status" class="small mt-3"></p>
+
+@section Scripts { <script src="~/js/user-admin.js" asp-append-version="true"></script><script src="~/js/link-portal.js" asp-append-version="true"></script> }
 
 </div>

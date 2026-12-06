@@ -73,8 +73,8 @@ public static class IdentityEndpoints
             if (!context.TryGet(out var tenant) || tenant is null) return Results.Forbid();
             try
             {
-                await service.InviteAsync(tenant, request.Email, request.DisplayName, request.RoleCode, ct);
-                return Results.Accepted();
+                var sent = await service.InviteAsync(tenant, request.Email, request.DisplayName, request.RoleCode, ct);
+                return Results.Accepted(value: new { activationEmailSent = sent });
             }
             catch (UnauthorizedAccessException) { return Results.Forbid(); }
             catch (ArgumentException) { return Results.BadRequest(new { message = "Invalid account details." }); }

@@ -2,8 +2,10 @@
 (async function () {
   const rows = document.getElementById('user-rows');
   const form = document.getElementById('invite-form');
-  if (!rows || !form) return;
+  // The invite form and the user list are separate pages; either may be absent.
+  if (!rows && !form) return;
   async function load() {
+    if (!rows) return;
     try {
       const response = await fetch('/bff/identity/users', { headers: { Accept: 'application/json' } });
       if (!response.ok) throw new Error('Cannot load users');
@@ -23,7 +25,7 @@
         deactivate.textContent = 'Deactivate';
         deactivate.addEventListener('click', async () => {
           if (!window.confirm('Deactivate this user in the current institution?')) return;
-          const csrf = form?.querySelector('[name="__RequestVerificationToken"]')?.value;
+          const csrf = document.querySelector('[name="__RequestVerificationToken"]')?.value;
           try {
             const response = await fetch('/bff/identity/users/' + encodeURIComponent(user.id) + '/deactivate',
             { method: 'POST', headers: { RequestVerificationToken: csrf } });
@@ -63,7 +65,10 @@
         })
       });
       if (!response.ok) throw new Error('Invitation rejected');
-      message ? message ? message.textContent = 'Invitation submitted to Identity API.' : void 0 : void 0;
+      const result = await response.json().catch(() => null);
+      if (message) message.textContent = result?.activationEmailSent === false ?
+      'Account created, but the activation email could not be sent. Check the email settings, then use "Forgot password".' :
+      'Invitation sent.';
       form?.reset();
       await load();
     } catch {message ? message ? message.textContent = 'Could not invite user. Confirm access and account details.' : void 0 : void 0;}

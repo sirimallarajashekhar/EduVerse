@@ -44,14 +44,14 @@
           </select></div>
         <div class="col-sm-4"><label class="form-label" for="item-code">Code</label><input id="item-code" class="form-control" required maxlength="30" /></div>
         <div class="col-sm-4"><label class="form-label" for="item-name">Name</label><input id="item-name" class="form-control" required maxlength="160" /></div>
-        <div class="col-sm-6"><label class="form-label" for="item-parent">Parent academic item (optional)</label>
+        <div ev-requested-activities="create-class,create-section,create-course,create-batch,create-subject,create-semester" class="col-sm-6"><label class="form-label" for="item-parent" id="item-parent-label">Parent academic item (optional)</label>
           <select id="item-parent" class="form-select"><option value="">None</option></select></div>
-        <div class="col-sm-6"><label class="form-label" for="item-year">Academic year (optional)</label>
+        <div ev-requested-activities="create-class,create-section,create-course,create-batch,create-term,create-semester" class="col-sm-6"><label class="form-label" for="item-year" id="item-year-label">Academic year (optional)</label>
           <select id="item-year" class="form-select"><option value="">None</option></select></div>
-        <div class="col-sm-6"><label class="form-label" for="item-department">Department (optional)</label>
+        <div ev-requested-activities="create-program,create-course,create-subject" class="col-sm-6"><label class="form-label" for="item-department">Department (optional)</label>
           <select id="item-department" class="form-select"><option value="">None</option></select></div>
-        <div class="col-sm-3"><label class="form-label" for="item-start">Start (optional)</label><input id="item-start" type="date" class="form-control" /></div>
-        <div class="col-sm-3"><label class="form-label" for="item-end">End (optional)</label><input id="item-end" type="date" class="form-control" /></div>
+        <div ev-requested-activities="create-batch,create-term,create-semester" class="col-sm-3"><label class="form-label" for="item-start">Start (optional)</label><input id="item-start" type="date" class="form-control" /></div>
+        <div ev-requested-activities="create-batch,create-term,create-semester" class="col-sm-3"><label class="form-label" for="item-end">End (optional)</label><input id="item-end" type="date" class="form-control" /></div>
         <div class="col-12"><button ev-activity-submit="true" class="btn btn-primary" type="submit">Add catalog item</button></div>
       </form>
     </section>

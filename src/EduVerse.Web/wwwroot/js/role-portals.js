@@ -43,6 +43,9 @@
     if (links.length === 1) await openStudent(kind, links[0]);
   }
   async function openStudent(kind, link) {
+    // The messaging and submission forms use the student chosen here instead of typed IDs.
+    for (const id of ['p23-campus']) if (el(id)) el(id).value = link.campusId;
+    for (const id of ['p23-child', 'p23-student']) if (el(id)) el(id).value = link.studentId;
     try {
       const base = kind === 'parent' ? 'parent/children/' + link.studentId : 'student/' + link.studentId;
       const suffix = query(link.campusId);

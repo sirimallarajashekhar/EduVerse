@@ -120,4 +120,13 @@
       section.append(approve);host?.append(section);
     }
   });
+  // Administrator review page: offer the institution's campuses instead of asking for an ID.
+  if (el('p23-campus')?.tagName === 'SELECT') act(async () => {
+    const res = await fetch('/bff/institution-admin/campuses', { headers: { Accept: 'application/json' } });
+    if (!res.ok) throw new Error('Unable to load campuses (' + res.status + ').');
+    for (const campus of await res.json()) {
+      const option = node('option', campus.name + ' (' + campus.code + ')');
+      option.value = campus.id;el('p23-campus').append(option);
+    }
+  });
 })();
