@@ -4,7 +4,7 @@
   const csrf = document.querySelector('input[name="__RequestVerificationToken"]')?.value;
   const uuid = (value) => /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
   const campus = () => $('campus')?.value?.trim();
-  let clearedEmployee = null;
+  let clearedEmployee = null,clearanceRevision=0;
   const status = (message) => {$('workflow-status') ? $('workflow-status').textContent = message : void 0;};
   const key = () => crypto.randomUUID();
   async function request(path, method = 'GET', body = null) {

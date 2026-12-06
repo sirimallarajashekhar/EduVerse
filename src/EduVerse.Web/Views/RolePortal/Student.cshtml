@@ -22,7 +22,7 @@
 <form ev-activities="phase23-student-submit" data-ev-action="Submit work" data-ev-action-key="phase23-student-submit" id="phase23-student-submit">
 
 
-<label class="form-label" for="p23-assignment">Published assignment UUID</label><input class="form-control mb-2" id="p23-assignment" required/>
+<label class="form-label" for="p23-assignment">Published assignment</label><select class="form-control mb-2" id="p23-assignment" required data-record-choice="assignment"></select>
 <label class="form-label" for="p23-response">Your response</label><textarea class="form-control mb-2" id="p23-response" maxlength="8000" required></textarea>
 <button class="btn btn-primary" type="submit">Submit work</button></form>
 <button ev-activities="p23-load-work" data-ev-action="View my submissions" data-ev-action-key="p23-load-work" class="btn btn-outline-secondary btn-sm mt-3" id="p23-load-work">View my submissions</button>
