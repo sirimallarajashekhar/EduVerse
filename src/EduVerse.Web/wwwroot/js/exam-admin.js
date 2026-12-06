@@ -46,6 +46,7 @@
     ' · ' + a.scheduledOn + ' · ' + a.maxMarks + ' max');
     const current = exams.find((e) => e.id === v('exam'));
     $('exam-state') ? $('exam-state').textContent = current ? 'Status: ' + current.status : 'Select an exam' : void 0;
+    if (!$('mark-form') && assessments.length && $('assessment')) $('assessment').value = assessments[0].id;
     if (v('assessment')) await loadMarks();else $('mark-list')?.replaceChildren();
     if (current?.status === 'PUBLISHED') {
       const analytics = await request(current.id + '/analytics');
@@ -56,7 +57,7 @@
   }
   async function loadMarks() {
     const items = v('assessment') ? await request('marks', 'GET', null, { assessmentId: v('assessment') }) : [];
-    list('mark-list', items, (m) => m.enrollmentId.slice(0, 8) + ' · ' + (m.isAbsent ? 'ABSENT' : m.marks));
+    list('mark-list', items, (m) => (enrollments.find((e) => e.id === m.enrollmentId)?.studentName || m.enrollmentId.slice(0, 8)) + ' · ' + (m.isAbsent ? 'ABSENT' : m.marks));
   }
   async function refresh() {
     if (!campus()) return;

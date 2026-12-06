@@ -7,6 +7,15 @@
   const csrf = document.querySelector('[name="__RequestVerificationToken"]')?.value;
   const campus = () => val('academic-campus');
   let cachedYears = [],cachedItems = [];
+  const parentKinds = {
+    CLASS: ['GRADE'], SECTION: ['CLASS', 'GRADE'], COURSE: ['PROGRAM'], BATCH: ['PROGRAM'],
+    SUBJECT: ['COURSE', 'CLASS', 'GRADE', 'PROGRAM'], SEMESTER: ['PROGRAM']
+  };
+  const requireField = (id, required, name) => {
+    const field = el(id), caption = el(id + '-label');
+    if (field) field.required = required;
+    if (caption) caption.textContent = name + (required ? '' : ' (optional)');
+  };
   const api = async (resource, method = 'GET', payload = null) => {
     let path = '/bff/academic/' + resource;
     if (method === 'GET') path += '?campusId=' + encodeURIComponent(campus());
@@ -50,7 +59,12 @@
     options('item-year', years, true, yearLabel);
     options('faculty-year', years, false, yearLabel);
     options('event-year', years, false, yearLabel);
-    options('item-parent', items, true, (x) => x.kind + ' — ' + x.name);
+    // Offer only the parents the API accepts for the kind this page creates.
+    const kind = val('item-kind');
+    const allowed = parentKinds[kind] || [];
+    options('item-parent', items.filter((x) => allowed.includes(x.kind)), true, (x) => x.kind + ' — ' + x.name);
+    requireField('item-parent', ['SECTION', 'COURSE', 'BATCH'].includes(kind), 'Parent ' + allowed.join(' or ').toLowerCase());
+    requireField('item-year', ['SECTION', 'BATCH', 'TERM', 'SEMESTER'].includes(kind), 'Academic year');
     options('faculty-subject', items.filter((x) => x.kind === 'SUBJECT'), false);
     list('academic-years', years, yearLabel);
     list('academic-items', items, (x) => x.kind + ' · ' + x.code + ' — ' + x.name);

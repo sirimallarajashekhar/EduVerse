@@ -19,6 +19,9 @@
  <select id="campus" class="form-select" style="max-width:460px"></select>
  <p id="status" role="status" class="small mt-3 mb-0"></p>
 </section>
+<section ev-activities="timetable-form,timetable-list" class="ev-card p-3 mb-3"><label for="year" class="form-label">Academic year</label><select id="year" form="timetable-form" class="form-select" required></select></section>
+<section ev-activities="student-mark-form,student-marks" class="ev-card p-3 mb-3"><label for="enrollment" class="form-label">Student enrollment</label><select id="enrollment" form="student-mark-form" class="form-select" required></select></section>
+<section ev-activities="staff-mark-form,staff-marks" class="ev-card p-3 mb-3"><label for="staff-date" class="form-label">Date</label><input id="staff-date" form="staff-mark-form" type="date" class="form-control" required /></section>
 <div ev-activities="period-form,period-list,timetable-form,timetable-list" class="row g-3 mb-3">
  <div ev-activities="period-form,period-list" class="col-lg-5">
   <section ev-activities="period-form,period-list" class="ev-card p-4 h-100">
@@ -37,7 +40,6 @@
   <section ev-activities="timetable-form,timetable-list" class="ev-card p-4 h-100">
 
    <form ev-activities="timetable-form" data-ev-action="Allocate timetable slot" data-ev-action-key="timetable-form" id="timetable-form" class="row g-2">
-    <div class="col-sm-6"><label for="year" class="form-label">Academic year</label><select id="year" class="form-select" required></select></div>
     <div class="col-sm-6"><label for="weekday" class="form-label">Weekday</label>
      <select id="weekday" class="form-select"><option value="1">Monday</option><option value="2">Tuesday</option><option value="3">Wednesday</option><option value="4">Thursday</option><option value="5">Friday</option><option value="6">Saturday</option><option value="7">Sunday</option></select></div>
     <div class="col-sm-6"><label for="class" class="form-label">Class / section / course / batch</label><select id="class" class="form-select" required></select></div>
@@ -55,7 +57,6 @@
   <section ev-activities="student-mark-form,student-marks" class="ev-card p-4 h-100">
 
    <form ev-activities="student-mark-form" data-ev-action="Save student attendance" data-ev-action-key="student-mark-form" id="student-mark-form" class="row g-2">
-    <div class="col-sm-12"><label for="enrollment" class="form-label">Student enrollment</label><select id="enrollment" class="form-select" required></select></div>
     <div class="col-sm-6"><label for="student-date" class="form-label">Date</label><input id="student-date" type="date" class="form-control" required /></div>
     <div class="col-sm-6"><label for="mark-period" class="form-label">Attendance scope</label><select id="mark-period" class="form-select"></select></div>
     <div class="col-sm-6"><label for="student-status" class="form-label">Status</label><select id="student-status" class="form-select"><option>PRESENT</option><option>ABSENT</option><option>LATE</option><option>EXCUSED</option></select></div>
@@ -71,7 +72,6 @@
 
    <form ev-activities="staff-mark-form" data-ev-action="Save staff attendance" data-ev-action-key="staff-mark-form" id="staff-mark-form" class="row g-2">
     <div class="col-sm-12"><label for="staff" class="form-label">Institution member</label><select id="staff" class="form-select" required></select></div>
-    <div class="col-sm-6"><label for="staff-date" class="form-label">Date</label><input id="staff-date" type="date" class="form-control" required /></div>
     <div class="col-sm-6"><label for="staff-status" class="form-label">Status</label><select id="staff-status" class="form-select"><option>PRESENT</option><option>ABSENT</option><option>LATE</option><option>EXCUSED</option></select></div>
     <div class="col-12"><label for="staff-remarks" class="form-label">Remarks</label><input id="staff-remarks" maxlength="250" class="form-control" /></div>
     <div class="col-12"><button class="btn btn-outline-primary" type="submit">Save staff attendance</button></div>

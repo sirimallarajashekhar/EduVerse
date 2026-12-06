@@ -65,6 +65,7 @@
   <ul ev-activities="notifications" data-ev-action="View In-app notifications" data-ev-action-key="notifications" id="notifications" class="small"></ul>
  </section></div>
 </div>
+<section ev-activities="message-form,messages" class="ev-card p-3 mb-3"><label for="thread" class="form-label">Thread</label><select id="thread" form="message-form" class="form-select" required></select></section>
 <section ev-activities="thread-form,message-form,messages" class="ev-card p-4">
 
  <p class="small text-secondary">Only registered guardian records for the same student and campus can be linked to a thread. External delivery and guardian login are not enabled yet.</p>
@@ -76,8 +77,7 @@
  </form>
  <hr/>
  <form ev-activities="message-form" data-ev-action="Record message" data-ev-action-key="message-form" id="message-form" class="row g-2">
-  <div class="col-sm-4"><label for="thread" class="form-label">Thread</label><select id="thread" class="form-select" required></select></div>
-  <div class="col-sm-8"><label for="message" class="form-label">Message</label><textarea id="message" class="form-control" rows="2" maxlength="5000" required></textarea></div>
+  <div class="col-12"><label for="message" class="form-label">Message</label><textarea id="message" class="form-control" rows="2" maxlength="5000" required></textarea></div>
   <div class="col-12"><button class="btn btn-primary" type="submit">Record message</button></div>
  </form>
  <ul ev-activities="messages" data-ev-action="View Parent–teacher communication (administrator-mediated)" data-ev-action-key="messages" id="messages" class="small mt-3"></ul>

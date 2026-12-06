@@ -69,6 +69,7 @@
     select('submission-assignment', assignments.filter((x) => x.status === 'PUBLISHED'), (x) => x.title, 'Published assignment');
     select('thread-student', students, (x) => x.givenName + ' ' + x.familyName, 'Select student');
     select('thread', threads, (x) => x.subject, 'Select thread');
+    if (!$('message-form') && threads.length && $('thread')) $('thread').value = threads[0].id;
     enrollments = (await Promise.all(students.map(async (s) => ({ student: s,
       rows: await reference('/bff/students/' + s.id + '/enrollments', { campusId: campus() })
     })))).flatMap((x) => x.rows.filter((r) => r.status === 'ACTIVE').map((r) => ({ ...r, studentName: x.student.givenName + ' ' + x.student.familyName })));

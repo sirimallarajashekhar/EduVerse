@@ -131,6 +131,9 @@
     await call('semesters/finalize', 'POST', { campusId: campus(),
       enrollmentId: v('enrollment'), semesterId: v('finalize-semester') });
   });
+  // The picker sits outside both forms; make it required on whichever action page is open.
+  const actionForm = $('registration-form') || $('finalize-form');
+  if (actionForm && $('enrollment')) {$('enrollment').setAttribute('form', actionForm.id);$('enrollment').required = true;}
   $('enrollment')?.addEventListener('change', () => run(refreshRegistrations));
   $('campus')?.addEventListener('change', () => run(refresh));
   run(async () => {

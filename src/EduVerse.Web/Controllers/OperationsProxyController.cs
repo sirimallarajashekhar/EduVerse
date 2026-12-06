@@ -27,17 +27,18 @@ public sealed class OperationsProxyController(IHttpClientFactory clients):Contro
    ?Forward(HttpMethod.Post,resource,json.GetRawText(),ct)
    :Task.FromResult<IActionResult>(NotFound());
 
- [HttpPost("{resource}/{id:guid}/{action}")]
- public Task<IActionResult> Action(string resource,Guid id,string action,Guid campusId,CancellationToken ct)
+ // "action" is a reserved MVC route value; a parameter with that name never matches.
+ [HttpPost("{resource}/{id:guid}/{operation}")]
+ public Task<IActionResult> Action(string resource,Guid id,string operation,Guid campusId,CancellationToken ct)
  {
   var allowed=resource switch
   {
-   "loans"=>action=="return",
-   "route-assignments"=>action=="release",
-   "hostel-allocations"=>action=="vacate",
+   "loans"=>operation=="return",
+   "route-assignments"=>operation=="release",
+   "hostel-allocations"=>operation=="vacate",
    _=>false
   };
-  return allowed?Forward(HttpMethod.Post,$"{resource}/{id:D}/{action}?campusId={campusId:D}",null,ct)
+  return allowed?Forward(HttpMethod.Post,$"{resource}/{id:D}/{operation}?campusId={campusId:D}",null,ct)
    :Task.FromResult<IActionResult>(NotFound());
  }
  private async Task<IActionResult> Forward(HttpMethod method,string path,string? payload,CancellationToken ct)

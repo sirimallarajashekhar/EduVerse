@@ -86,7 +86,8 @@ public sealed class IdentityService(IIdentityStore store, IPasswordService passw
         return await store.ListUsersAsync(admin.TenantId, ct);
     }
 
-    public async Task InviteAsync(TenantIdentity admin, string email, string displayName, string role, CancellationToken ct)
+    /// <returns>False when the account was created but the activation email could not be sent.</returns>
+    public async Task<bool> InviteAsync(TenantIdentity admin, string email, string displayName, string role, CancellationToken ct)
     {
         await RequireAdminAsync(admin, ct);
         if (string.IsNullOrWhiteSpace(email) || email.Length > 254 || !email.Contains('@') ||
@@ -96,8 +97,10 @@ public sealed class IdentityService(IIdentityStore store, IPasswordService passw
         // Random unusable initial password; new user activates through one-time reset email.
         var disabledPassword = passwords.Hash(Base64Url(RandomNumberGenerator.GetBytes(48)));
         await store.CreateUserMembershipAsync(admin.TenantId, email.Trim(), displayName.Trim(), disabledPassword, role, ct);
-        await RequestResetAsync(email, ct);
         await store.AuditAsync(admin.TenantId, Guid.Parse(admin.SubjectId), "IDENTITY_INVITE", ct);
+        // The membership is committed by now, so a mail failure must not be reported as a failed invite.
+        try { await RequestResetAsync(email, ct); return true; }
+        catch (Exception ex) when (ex is not OperationCanceledException) { return false; }
     }
 
     public async Task GrantPermissionAsync(TenantIdentity admin, string permission, CancellationToken ct)
