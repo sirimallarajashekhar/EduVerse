@@ -20,6 +20,7 @@ public interface IAmsStore
  Task<IReadOnlyList<AmsStock>> Stock(Guid tenant,Guid campus,CancellationToken ct);
  Task<AmsMovement?> MoveStock(Guid tenant,string actor,AmsStockMove request,string key,CancellationToken ct);
  Task<AmsPurchase?> AddPurchase(Guid tenant,AmsPurchaseCreate request,CancellationToken ct);
+ Task<AmsPurchase?> OrderPurchase(Guid tenant,Guid campus,Guid purchase,CancellationToken ct);
  Task<IReadOnlyList<AmsPurchase>> Purchases(Guid tenant,Guid campus,CancellationToken ct);
  Task<AmsDashboard> Dashboard(Guid tenant,Guid campus,CancellationToken ct);
 }

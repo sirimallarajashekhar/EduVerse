@@ -127,6 +127,25 @@ public sealed partial class MySqlAmsStore
   await cmd.ExecuteNonQueryAsync(ct);await tx.CommitAsync(ct);
   return new AmsPurchase(id,r.VendorId,r.StockId,r.Quantity,r.UnitPrice,total,"DRAFT");
  }
+ /// <summary>Moves a DRAFT purchase to ORDERED. Returns null when it is missing, in another campus, or no longer a draft.</summary>
+ public async Task<AmsPurchase?> OrderPurchase(Guid tenant,Guid campus,Guid purchase,CancellationToken ct)
+ {
+  await using var db=Connect();await db.OpenAsync(ct);
+  await using var cmd=new MySqlCommand("""
+   UPDATE ams_purchase_orders SET status='ORDERED'
+   WHERE tenant_id=@t AND campus_id=@c AND id=@id AND status='DRAFT'
+   """,db);
+  Add(cmd,("@t",Id(tenant)),("@c",Id(campus)),("@id",Id(purchase)));
+  if(await cmd.ExecuteNonQueryAsync(ct)!=1)return null;
+  await using var read=new MySqlCommand("""
+   SELECT id,vendor_id,stock_item_id,ordered_quantity,unit_price,total_price,status
+   FROM ams_purchase_orders WHERE tenant_id=@t AND campus_id=@c AND id=@id
+   """,db);
+  Add(read,("@t",Id(tenant)),("@c",Id(campus)),("@id",Id(purchase)));
+  await using var rd=await read.ExecuteReaderAsync(ct);
+  return await rd.ReadAsync(ct)?new AmsPurchase(rd.GetGuid(0),rd.GetGuid(1),rd.GetGuid(2),
+   rd.GetDecimal(3),rd.GetDecimal(4),rd.GetDecimal(5),rd.GetString(6)):null;
+ }
  public async Task<IReadOnlyList<AmsPurchase>> Purchases(Guid tenant,Guid campus,CancellationToken ct)
  {
   var list=new List<AmsPurchase>();

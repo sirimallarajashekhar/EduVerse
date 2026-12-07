@@ -205,6 +205,16 @@ public sealed class AmsManagementTests:IAsyncLifetime
   using var foreign=await c.PostAsJsonAsync("/api/v1/ams/purchases",
    new AmsPurchaseCreate(foreignCampus,vendor.Id,stock.Id,1m,10m));
   Assert.Equal(HttpStatusCode.NotFound,foreign.StatusCode);
+  using var wrongCampus=await c.PostAsync($"/api/v1/ams/purchases/{draft.Id:D}/order?campusId={foreignCampus:D}",null);
+  Assert.Equal(HttpStatusCode.NotFound,wrongCampus.StatusCode);
+  using var ordered=await c.PostAsync($"/api/v1/ams/purchases/{draft.Id:D}/order?campusId={campus:D}",null);
+  Assert.Equal(HttpStatusCode.OK,ordered.StatusCode);
+  Assert.Equal("ORDERED",(await ordered.Content.ReadFromJsonAsync<AmsPurchase>())!.Status);
+  using var again=await c.PostAsync($"/api/v1/ams/purchases/{draft.Id:D}/order?campusId={campus:D}",null);
+  Assert.Equal(HttpStatusCode.NotFound,again.StatusCode);
+  using var memberClient=await Client(false);
+  using var memberOrder=await memberClient.PostAsync($"/api/v1/ams/purchases/{draft.Id:D}/order?campusId={campus:D}",null);
+  Assert.Equal(HttpStatusCode.Forbidden,memberOrder.StatusCode);
  }
  [Fact]
  public async Task TenantMemberPilotAndAnonymousCannotAccessAms()
