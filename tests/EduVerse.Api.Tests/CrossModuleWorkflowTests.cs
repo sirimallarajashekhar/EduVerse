@@ -150,6 +150,9 @@ public sealed class CrossModuleWorkflowTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.OK, replay.StatusCode);
         var replayReceipt = await replay.Content.ReadFromJsonAsync<WorkflowReceipt>();
         Assert.Equal(receipt?.OperationId, replayReceipt?.OperationId);
+        using var cancelAfterSubmit = await client.PostAsync($"/api/v1/ams/purchases/{purchase:D}/cancel?campusId={campus:D}", null);
+        Assert.Equal(HttpStatusCode.Conflict, cancelAfterSubmit.StatusCode);
+        Assert.Contains("finance review", await cancelAfterSubmit.Content.ReadAsStringAsync());
         await using var db = new MySqlConnection(connectionString);
         await db.OpenAsync();
         await using var command = new MySqlCommand("""

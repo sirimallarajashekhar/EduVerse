@@ -215,6 +215,22 @@ public sealed class AmsManagementTests:IAsyncLifetime
   using var memberClient=await Client(false);
   using var memberOrder=await memberClient.PostAsync($"/api/v1/ams/purchases/{draft.Id:D}/order?campusId={campus:D}",null);
   Assert.Equal(HttpStatusCode.Forbidden,memberOrder.StatusCode);
+  using var second=await c.PostAsJsonAsync("/api/v1/ams/purchases",
+   new AmsPurchaseCreate(campus,vendor.Id,stock.Id,3m,5m));
+  var spare=(await second.Content.ReadFromJsonAsync<AmsPurchase>())!;
+  using var memberCancel=await memberClient.PostAsync($"/api/v1/ams/purchases/{spare.Id:D}/cancel?campusId={campus:D}",null);
+  Assert.Equal(HttpStatusCode.Forbidden,memberCancel.StatusCode);
+  using var wrongCancel=await c.PostAsync($"/api/v1/ams/purchases/{spare.Id:D}/cancel?campusId={foreignCampus:D}",null);
+  Assert.Equal(HttpStatusCode.NotFound,wrongCancel.StatusCode);
+  using var cancelled=await c.PostAsync($"/api/v1/ams/purchases/{spare.Id:D}/cancel?campusId={campus:D}",null);
+  Assert.Equal(HttpStatusCode.OK,cancelled.StatusCode);
+  Assert.Equal("CANCELLED",(await cancelled.Content.ReadFromJsonAsync<AmsPurchase>())!.Status);
+  using var cancelAgain=await c.PostAsync($"/api/v1/ams/purchases/{spare.Id:D}/cancel?campusId={campus:D}",null);
+  Assert.Equal(HttpStatusCode.Conflict,cancelAgain.StatusCode);
+  using var orderCancelled=await c.PostAsync($"/api/v1/ams/purchases/{spare.Id:D}/order?campusId={campus:D}",null);
+  Assert.Equal(HttpStatusCode.NotFound,orderCancelled.StatusCode);
+  using var cancelOrdered=await c.PostAsync($"/api/v1/ams/purchases/{draft.Id:D}/cancel?campusId={campus:D}",null);
+  Assert.Equal(HttpStatusCode.OK,cancelOrdered.StatusCode);
  }
  [Fact]
  public async Task TenantMemberPilotAndAnonymousCannotAccessAms()

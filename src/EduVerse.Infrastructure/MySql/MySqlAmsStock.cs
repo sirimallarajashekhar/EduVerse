@@ -146,6 +146,43 @@ public sealed partial class MySqlAmsStore
   return await rd.ReadAsync(ct)?new AmsPurchase(rd.GetGuid(0),rd.GetGuid(1),rd.GetGuid(2),
    rd.GetDecimal(3),rd.GetDecimal(4),rd.GetDecimal(5),rd.GetString(6)):null;
  }
+ /// <summary>Cancels a DRAFT or ORDERED purchase. Null when missing or in another campus; a conflict once it is cancelled or with finance.</summary>
+ public async Task<AmsPurchase?> CancelPurchase(Guid tenant,Guid campus,Guid purchase,CancellationToken ct)
+ {
+  await using var db=Connect();await db.OpenAsync(ct);await using var tx=await db.BeginTransactionAsync(ct);
+  await using var find=new MySqlCommand("""
+   SELECT status FROM ams_purchase_orders
+   WHERE tenant_id=@t AND campus_id=@c AND id=@id FOR UPDATE
+   """,db,tx);
+  Add(find,("@t",Id(tenant)),("@c",Id(campus)),("@id",Id(purchase)));
+  var state=await find.ExecuteScalarAsync(ct) as string;
+  if(state is null)return null;
+  if(state=="CANCELLED")throw new AmsConflictException("This purchase is already cancelled.");
+  await using var review=new MySqlCommand("""
+   SELECT EXISTS(SELECT 1 FROM workflow_purchase_finance
+    WHERE tenant_id=@t AND campus_id=@c AND purchase_id=@id AND status IN ('PENDING','APPROVED'))
+   """,db,tx);
+  Add(review,("@t",Id(tenant)),("@c",Id(campus)),("@id",Id(purchase)));
+  if(Convert.ToInt32(await review.ExecuteScalarAsync(ct))==1)
+   throw new AmsConflictException("This purchase has been sent to finance review and can no longer be cancelled here.");
+  await using var update=new MySqlCommand("""
+   UPDATE ams_purchase_orders SET status='CANCELLED'
+   WHERE tenant_id=@t AND campus_id=@c AND id=@id
+   """,db,tx);
+  Add(update,("@t",Id(tenant)),("@c",Id(campus)),("@id",Id(purchase)));
+  await update.ExecuteNonQueryAsync(ct);
+  await using var read=new MySqlCommand("""
+   SELECT id,vendor_id,stock_item_id,ordered_quantity,unit_price,total_price,status
+   FROM ams_purchase_orders WHERE tenant_id=@t AND campus_id=@c AND id=@id
+   """,db,tx);
+  Add(read,("@t",Id(tenant)),("@c",Id(campus)),("@id",Id(purchase)));
+  AmsPurchase? result;
+  await using(var rd=await read.ExecuteReaderAsync(ct))
+   result=await rd.ReadAsync(ct)?new AmsPurchase(rd.GetGuid(0),rd.GetGuid(1),rd.GetGuid(2),
+    rd.GetDecimal(3),rd.GetDecimal(4),rd.GetDecimal(5),rd.GetString(6)):null;
+  await tx.CommitAsync(ct);
+  return result;
+ }
  public async Task<IReadOnlyList<AmsPurchase>> Purchases(Guid tenant,Guid campus,CancellationToken ct)
  {
   var list=new List<AmsPurchase>();

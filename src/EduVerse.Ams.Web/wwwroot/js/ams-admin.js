@@ -60,6 +60,7 @@
     list('vendor-list', vendors, (r) => r.name + (r.email ? ' · ' + r.email : ''));
     list('stock-items', stock, (r) => r.sku + ' · ' + r.name + ' · ' + r.quantity + ' ' + r.unit + (r.lowStock ? ' · LOW STOCK' : ''));
     select('order-purchase', purchases.filter((r) => r.status === 'DRAFT'), (r) => (stock.find((s) => s.id === r.stockId)?.name || 'Item') + ' · ' + (vendors.find((v) => v.id === r.vendorId)?.name || 'Vendor') + ' · ' + r.quantity + ' × ' + money(r.unitPrice), 'Select draft purchase');
+    select('cancel-purchase', purchases.filter((r) => r.status === 'DRAFT' || r.status === 'ORDERED'), (r) => r.status + ' · ' + (stock.find((s) => s.id === r.stockId)?.name || 'Item') + ' · ' + (vendors.find((v) => v.id === r.vendorId)?.name || 'Vendor') + ' · ' + r.quantity + ' × ' + money(r.unitPrice), 'Select purchase');
     list('purchases', purchases, (r) => r.status + ' · ' + r.quantity + ' × ' + money(r.unitPrice) + ' = ' + money(r.total));
     const workList = $('work-orders');workList?.replaceChildren();
     for (const order of orders) {
@@ -121,6 +122,10 @@
     quantity: Number(value('purchase-quantity')), unitPrice: Number(value('purchase-price'))
   }));
   form('order-form', () => request('purchases/' + encodeURIComponent(value('order-purchase')) + '/order', 'POST', null, { campusId: campus() }));
+  form('cancel-form', () => {
+    if (!confirm('Cancel this purchase?')) return;
+    return request('purchases/' + encodeURIComponent(value('cancel-purchase')) + '/cancel', 'POST', null, { campusId: campus() });
+  });
   $('campus')?.addEventListener('change', () => run(refresh));
   $('asset')?.addEventListener('change', () => run(loadEvents));
   run(async () => {

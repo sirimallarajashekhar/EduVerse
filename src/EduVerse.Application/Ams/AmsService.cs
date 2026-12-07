@@ -119,6 +119,9 @@ public sealed class AmsService(IAmsStore store,ITenantContext context, EduVerse.
  public async Task<AmsPurchase> OrderPurchase(Guid campus,Guid purchase,CancellationToken ct)
  {var a=await Admin(ct);if(purchase==Guid.Empty)throw new ArgumentException("Choose a purchase.");
   return await store.OrderPurchase(a.TenantId,Id(campus),purchase,ct)??throw new AmsScopeException();}
+ public async Task<AmsPurchase> CancelPurchase(Guid campus,Guid purchase,CancellationToken ct)
+ {var a=await Admin(ct);if(purchase==Guid.Empty)throw new ArgumentException("Choose a purchase.");
+  return await store.CancelPurchase(a.TenantId,Id(campus),purchase,ct)??throw new AmsScopeException();}
  public async Task<IReadOnlyList<AmsPurchase>> Purchases(Guid c,CancellationToken ct)
  {var a=await Admin(ct);return await store.Purchases(a.TenantId,Id(c),ct);}
  public async Task<AmsDashboard> Dashboard(Guid c,CancellationToken ct)
