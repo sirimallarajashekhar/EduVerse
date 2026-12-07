@@ -8,7 +8,7 @@
  const isTeacher=location.pathname.startsWith('/portal/teacher/');
  const relation=location.pathname.startsWith('/portal/parent/')?'PARENT':'SELF';
  let rosterRevision=0,assignmentRevision=0;
- let epoch=0,contexts=[],assessments=[],periods=[],searching=false;
+ let epoch=0,contexts=[],assessments=[],periods=[],searching=false,noClasses=false;
  const status=document.createElement('p');status.className='small text-secondary';status.setAttribute('role','status');root.append(status);
  function syncSubmit(){const blocked=fields.some(field=>field.required&&(!field.value||field.disabled));for(const form of root.querySelectorAll('form'))for(const button of form.querySelectorAll('button[type=submit]'))button.disabled=blocked;}
  function options(select,rows,config=select?._choiceOptions||{}){
@@ -22,7 +22,7 @@
  function clear(select,text='Choose a campus first'){
   if(!select)return;select.replaceChildren(new Option(text,''));select.disabled=true;syncSubmit();
  }
- async function read(url){const response=await fetch(url,{headers:{Accept:'application/json'}});if(!response.ok)throw Error(response.status===403?'You do not have access to these records.':'Unable to load records. Please try again.');const rows=await response.json();if(!Array.isArray(rows))throw Error('The selection service returned an invalid response.');return rows;}
+ async function read(url){const response=await fetch(url,{headers:{Accept:'application/json'}});if(!response.ok)throw Error(response.status===403?(isTeacher?'You do not have access to these records. Ask your institution administrator for campus access and teacher permissions.':'You do not have access to these records.'):'Unable to load records. Please try again.');const rows=await response.json();if(!Array.isArray(rows))throw Error('The selection service returned an invalid response.');return rows;}
  const choice=(resource,q='',base='/bff/activity-lookups/')=>read(base+resource+'?'+new URLSearchParams({...(campus?.value?{campusId:campus.value}:{}),q}));
  function notify(select){select?.dispatchEvent(new Event('change',{bubbles:true}));}
  const classKey=row=>row.classId+'|'+row.yearId;
@@ -53,7 +53,7 @@
   try{
    const tasks=[];
    if(isTeacher&&(el('teacher-class')||el('teaching-context')||el('classes')||el('load-classes')))
-    tasks.push(choice('teacher-contexts').then(rows=>{if(version!==epoch)return;rows=unique(rows,x=>classKey(x)+'|'+x.subjectId);contexts=rows;
+    tasks.push(choice('teacher-contexts').then(rows=>{if(version!==epoch)return;rows=unique(rows,x=>classKey(x)+'|'+x.subjectId);contexts=rows;noClasses=!rows.length;
      if(el('teaching-context')){el('teaching-context')._choiceResource='teacher-contexts';el('teaching-context')._choiceBase='/bff/activity-lookups/';}
      options(el('teaching-context'),rows,{placeholder:'Choose a teaching assignment',auto:true});applyContext();
      options(el('teacher-class'),unique(rows,classKey),{id:classKey,label:x=>x.className+' · '+x.yearName,placeholder:'Choose an assigned class'});
@@ -66,7 +66,7 @@
     tasks.push(choice(resource,'',base).then(rows=>{if(version!==epoch)return;options(field,rows,{placeholder:'Choose '+(field.previousElementSibling?.textContent||'a record')});field._choiceResource=resource;field._choiceBase=base;if(resource==='teacher-assessments')assessments=rows;if(resource==='teacher-periods'){periods=rows;updatePeriods();}}));
    }
    if(fields.some(field=>field.dataset.recordChoice==='linked-student'))tasks.push(choice('linked-students').then(rows=>{if(version!==epoch)return;rows=rows.filter(x=>x.relation===relation);for(const field of fields.filter(x=>x.dataset.recordChoice==='linked-student')){options(field,rows,{placeholder:'Choose a student',auto:true});field._choiceResource='linked-students';field._choiceBase='/bff/activity-lookups/';}return assignments(version);}));
-   await Promise.all(tasks);if(version===epoch)status.textContent='Choose the record for this activity.';
+   noClasses=false;await Promise.all(tasks);if(version===epoch)status.textContent=noClasses?'No classes are assigned to you on this campus. Ask your institution administrator to add you to the timetable.':'Choose the record for this activity.';
   }catch(error){if(version===epoch)status.textContent=error.message;}
  }
  campus?.addEventListener('change',hydrate);
@@ -88,7 +88,7 @@
  }
  async function start(){
   try{
-   if(campus?.dataset.recordChoice==='campus'){campus._choiceResource='campuses';campus._choiceBase='/bff/activity-lookups/';options(campus,await choice('campuses'),{placeholder:'Choose a campus',auto:true});notify(campus);}
+   if(campus?.dataset.recordChoice==='campus'){campus._choiceResource='campuses';campus._choiceBase='/bff/activity-lookups/';const campuses=await choice('campuses');options(campus,campuses,{placeholder:'Choose a campus',auto:true});notify(campus);if(isTeacher&&!campuses.length)status.textContent='No campus is available for your account. Ask your institution administrator to give you campus access and the teacher permissions.';}
    else {
     await hydrate();
     // Existing module adapters populate campus choices asynchronously.
