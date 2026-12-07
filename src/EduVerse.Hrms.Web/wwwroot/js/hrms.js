@@ -16,7 +16,11 @@
     if (body && !multipart) headers['Content-Type'] = 'application/json';
     const response = await fetch(link(path, params), { method, headers,
       ...(body ? { body: multipart ? body : JSON.stringify(body) } : {}) });
-    if (!response.ok) throw new Error('HRMS request rejected (' + response.status + '). Check state, permissions or leave balance.');
+    if (!response.ok) {
+      const data = await response.json().catch(() => null);
+      const detail = data?.message || (data?.errors ? Object.values(data.errors).flat()[0] : null);
+      throw new Error(detail || 'HRMS request rejected (' + response.status + '). Check state, permissions or leave balance.');
+    }
     return response.status === 204 ? null : response.json();
   }
   function select(id, rows, label, empty = 'Select an option') {

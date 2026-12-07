@@ -164,6 +164,10 @@ public sealed class HrmsManagementTests:IAsyncLifetime
   using var cross=await c.PostAsync(
    $"/api/v1/hrms/payroll/preview?campusId={campusB:D}&employeeId={employee.Id:D}&month=2026-11-01",null);
   Assert.Equal(HttpStatusCode.NotFound,cross.StatusCode);
+  using var early=await c.PostAsync(
+   $"/api/v1/hrms/payroll/preview?campusId={campus:D}&employeeId={employee.Id:D}&month=2026-10-01",null);
+  Assert.Equal(HttpStatusCode.Conflict,early.StatusCode);
+  Assert.Contains("salary",await early.Content.ReadAsStringAsync(),StringComparison.OrdinalIgnoreCase);
   using var attendance=await c.PostAsJsonAsync("/api/v1/attendance/staff",
    new StaffAttendanceMark(campus,admin,new DateOnly(2026,11,9),"PRESENT",null));
   Assert.Equal(HttpStatusCode.OK,attendance.StatusCode);

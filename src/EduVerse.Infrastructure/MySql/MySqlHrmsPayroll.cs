@@ -1,3 +1,4 @@
+using EduVerse.Application.Hrms;
 using EduVerse.Contracts;
 using MySqlConnector;
 namespace EduVerse.Infrastructure.MySql;
@@ -38,7 +39,8 @@ public sealed partial class MySqlHrmsStore
    Add(cmd,("@t",Id(tenant)),("@c",Id(campus)),("@employee",Id(employee)),
     ("@month",Day(month)));
    await using var r=await cmd.ExecuteReaderAsync(ct);
-   if(!await r.ReadAsync(ct))return null;
+   if(!await r.ReadAsync(ct))
+    throw new HrConflictException("No salary is effective on or before this month. Add a salary with an earlier effective date first.");
    baseAmount=r.GetDecimal(0);allowance=r.GetDecimal(1);deductions=r.GetDecimal(2);
   }
   var gross=baseAmount+allowance;var net=gross-deductions;
