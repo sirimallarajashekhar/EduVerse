@@ -124,37 +124,10 @@ public sealed partial class App : Application
         }
         else if (role.Contains("TEACHER"))
         {
-            layout.Children.Add(Note("Select a campus available to your institution account."));
-            var campuses = new List<MobileCampus>();
-            var picker = new Picker { Title = "Select campus", AutomationId = "CampusPicker" };
-            var load = Action("Load campuses");
-            load.Clicked += async (_, _) =>
-            {
-                load.IsEnabled = false;
-                try
-                {
-                    campuses = (await _api.GetCampusesAsync()).Where(x => x.IsActive).ToList();
-                    picker.Items.Clear();
-                    foreach (var item in campuses)
-                        picker.Items.Add($"{item.DisplayName} ({item.Code})");
-                    if (campuses.Count > 0) picker.SelectedIndex = 0;
-                    else await ShellAlertAsync("No campuses", "No active campuses are available for this account.");
-                }
-                catch (UnauthorizedAccessException ex) { await HandleTeacherAccessErrorAsync(ex); }
-                catch (Exception ex) { await ShellAlertAsync("Unable to load", ex.Message); }
-                finally { load.IsEnabled = true; }
-            };
-            layout.Children.Add(load);
-            layout.Children.Add(picker);
-            Guid SelectedCampus()
-            {
-                if (picker.SelectedIndex < 0 || picker.SelectedIndex >= campuses.Count)
-                    throw new ArgumentException("Load and select a campus first.");
-                return campuses[picker.SelectedIndex].Id;
-            }
-            layout.Children.Add(TeacherClassesAction(SelectedCampus));
-            layout.Children.Add(ActionFor("My lessons",
-                () => $"api/v1/portals/teacher/lessons?campusId={SelectedCampus():D}"));
+            // One task per screen: each button opens its own page, which first asks for the campus.
+            layout.Children.Add(TeacherCampusTaskAction("My classes", campus => TeacherClassesAction(campus)));
+            layout.Children.Add(TeacherCampusTaskAction("My lessons", campus => ActionFor("My lessons",
+                () => $"api/v1/portals/teacher/lessons?campusId={campus():D}")));
         }
         else
         {
@@ -172,9 +145,64 @@ public sealed partial class App : Application
         return Page("Dashboard", layout);
     }
 
+    /// <summary>Opens a page for a single teacher task. The page asks for the campus first (the first active one is preselected).</summary>
+    private Button TeacherCampusTaskAction(string title, Func<Func<Guid>, Button> task)
+    {
+        var button = Action(title);
+        button.Clicked += async (_, _) =>
+        {
+            button.IsEnabled = false;
+            try
+            {
+                var campuses = (await _api.GetCampusesAsync()).Where(x => x.IsActive).ToList();
+                var layout = new VerticalStackLayout { Spacing = 14 };
+                layout.Children.Add(Heading(title));
+                if (campuses.Count == 0)
+                {
+                    layout.Children.Add(Note("No active campus is available for this account. Ask your institution administrator for campus access and teacher permissions."));
+                }
+                else
+                {
+                    var picker = new Picker { Title = "Select campus", AutomationId = "CampusPicker" };
+                    foreach (var item in campuses) picker.Items.Add($"{item.DisplayName} ({item.Code})");
+                    picker.SelectedIndex = 0;
+                    layout.Children.Add(Note("Campus"));
+                    layout.Children.Add(picker);
+                    layout.Children.Add(task(() => campuses[Math.Max(0, picker.SelectedIndex)].Id));
+                }
+                await _root.Navigation.PushAsync(Page(title, layout));
+            }
+            catch (UnauthorizedAccessException ex) { await HandleTeacherAccessErrorAsync(ex); }
+            catch (Exception ex) { await ShellAlertAsync("Unable to load", ex.Message); }
+            finally { button.IsEnabled = true; }
+        };
+        return button;
+    }
+
     private Button AdminDashboardAction()
     {
+        // Menu only: each entry opens its own single-purpose screen.
         var button = Action("Open Admin Dashboard");
+        button.Clicked += async (_, _) =>
+        {
+            var content = new VerticalStackLayout { Spacing = 14 };
+            content.Children.Add(Heading("Institution Administration"));
+            content.Children.Add(AdminOverviewAction());
+            content.Children.Add(ActionFor("Institution profile",
+                "api/v1/institution-admin/profile"));
+            content.Children.Add(ActionFor("Subscription",
+                "api/v1/institution-admin/subscription"));
+            content.Children.Add(ActionFor("Institution settings",
+                "api/v1/institution-admin/settings"));
+            content.Children.Add(AdminCampusAction());
+            await _root.Navigation.PushAsync(Page("Admin Dashboard", content));
+        };
+        return button;
+    }
+
+    private Button AdminOverviewAction()
+    {
+        var button = Action("Institution overview");
         button.Clicked += async (_, _) =>
         {
             button.IsEnabled = false;
@@ -183,7 +211,7 @@ public sealed partial class App : Application
                 // Admin authorization and metrics are evaluated by the existing API and MySQL services.
                 var dashboard = await _api.GetInstitutionDashboardAsync();
                 var content = new VerticalStackLayout { Spacing = 14 };
-                content.Children.Add(Heading("Institution Administration"));
+                content.Children.Add(Heading("Institution overview"));
                 content.Children.Add(Note("Live institution dashboard"));
                 content.Children.Add(new Border
                 {
@@ -191,17 +219,10 @@ public sealed partial class App : Application
                     Padding = new Thickness(12),
                     Content = Note(DisplayRecord(dashboard))
                 });
-                content.Children.Add(ActionFor("Institution profile",
-                    "api/v1/institution-admin/profile"));
-                content.Children.Add(ActionFor("Subscription",
-                    "api/v1/institution-admin/subscription"));
-                content.Children.Add(ActionFor("Institution settings",
-                    "api/v1/institution-admin/settings"));
-                content.Children.Add(AdminCampusAction());
-                await _root.Navigation.PushAsync(Page("Admin Dashboard", content));
+                await _root.Navigation.PushAsync(Page("Institution overview", content));
             }
             catch (UnauthorizedAccessException ex) { await HandleTeacherAccessErrorAsync(ex); }
-            catch (Exception ex) { await ShellAlertAsync("Dashboard unavailable", ex.Message); }
+            catch (Exception ex) { await ShellAlertAsync("Overview unavailable", ex.Message); }
             finally { button.IsEnabled = true; }
         };
         return button;
