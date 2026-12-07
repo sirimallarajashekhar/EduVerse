@@ -73,9 +73,16 @@
       row.append(name, state, actions);host?.append(row);
     }
   }
+  document.getElementById('copy-apply-link')?.addEventListener('click', async () => {
+    const field = document.getElementById('apply-link');
+    try { await navigator.clipboard.writeText(field.value); status('Application link copied.'); }
+    catch { field.select(); status('Press Ctrl+C to copy the selected link.'); }
+  });
   async function refresh() {
     if (!campus()) return;
     const campusId = campus();
+    const applyLink = document.getElementById('apply-link');
+    if (applyLink) applyLink.value = location.origin + '/apply?campusId=' + encodeURIComponent(campusId);
     [applications, students, years, items] = await Promise.all([
     call('/applications?campusId=' + campusId),
     call('?campusId=' + campusId),

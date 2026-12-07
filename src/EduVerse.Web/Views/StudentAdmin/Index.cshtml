@@ -19,6 +19,13 @@
   <select id="campus" class="form-select" style="max-width:450px"></select>
   <p id="status" role="status" class="small mt-2 mb-0"></p>
 </section>
+<div ev-activities="application-link" class="ev-card p-4 mb-3">
+  <p class="text-secondary small">Share this link with families so they can apply to the selected campus. Applications appear under "Application review" for you to approve or reject.</p>
+  <div class="row g-2" ev-activities="application-link" data-ev-action="Share application link" data-ev-action-key="application-link">
+    <div class="col-md-9"><label class="form-label" for="apply-link">Public application link</label><input id="apply-link" class="form-control" readonly /></div>
+    <div class="col-md-3 d-flex align-items-end"><button type="button" id="copy-apply-link" class="btn btn-primary w-100">Copy link</button></div>
+  </div>
+</div>
 <div ev-activities="application-form,applications" class="row g-3 mb-3">
   <div ev-activities="application-form" class="col-xl-5">
     <section ev-activities="application-form" class="ev-card p-4 h-100">

@@ -257,6 +257,7 @@ public static class ActivityCatalog
         }),
         ["students"] = new("Student activities","/admin/students", new ActivityLink[]
         {
+            new("application-link","Share application link"),
             new("application-form","Submit application"),
             new("applications","View Application review"),
             new("student-form","Register student"),
