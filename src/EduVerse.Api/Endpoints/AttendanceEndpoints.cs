@@ -46,6 +46,7 @@ public static class AttendanceEndpoints
   catch(ArgumentException ex){return Invalid(ex.Message);}
   catch(AttendanceScopeException){return Results.NotFound();}
   catch(AttendanceHolidayException){return Results.Conflict(new {message="Attendance is blocked on an academic holiday."});}
+  catch(AttendanceRuleException ex){return Results.Conflict(new {message=ex.Message});}
   catch(TimetableConflictException){return Results.Conflict(new {message="Overlapping timetable allocation."});}
   catch(MySqlException ex) when(ex.Number==1062)
   {return Results.Conflict(new {message="Period code or timetable allocation already exists."});}

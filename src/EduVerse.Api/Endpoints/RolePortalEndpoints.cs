@@ -36,6 +36,7 @@ public static class RolePortalEndpoints
             catch(UnauthorizedAccessException){return Results.Forbid();}
             catch(AttendanceScopeException){return Results.NotFound();}
             catch(AttendanceHolidayException){return Results.Conflict(new {message="Academic holiday"});}
+            catch(AttendanceRuleException ex){return Results.Conflict(new {message=ex.Message});}
             catch(ArgumentException ex){return Results.BadRequest(new {message=ex.Message});}
         });
         group.MapPost("/teacher/marks",async (MarkCreate request,ExamService service,CancellationToken ct)=>

@@ -69,7 +69,8 @@ public sealed partial class MySqlAttendanceStore
     """,db,tx);
    Add(check,("@tenant",Id(tenant)),("@campus",Id(req.CampusId)),("@item",Id(item)),
     ("@year",Id(year)),("@period",Id(period)),("@weekday",weekday));
-   if(Convert.ToInt32(await check.ExecuteScalarAsync(ct))!=1)return null;
+   if(Convert.ToInt32(await check.ExecuteScalarAsync(ct))!=1)
+    throw new AttendanceRuleException("No class is scheduled for this period on that weekday. Choose a date that matches the timetable, or record whole-day attendance.");
   }
   var key=req.PeriodId is Guid p?Id(p):"DAILY";
   var scope=req.PeriodId is null?"DAILY":"PERIOD";

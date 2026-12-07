@@ -12,7 +12,10 @@
     const headers = { Accept: 'application/json' };
     if (method !== 'GET') {headers.RequestVerificationToken = token;headers['Content-Type'] = 'application/json';}
     const response = await fetch('/bff/portals/' + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
-    if (!response.ok) throw new Error('API denied the request (' + response.status + ').');
+    if (!response.ok) {
+      const data = await response.json().catch(() => null);
+      throw new Error(data?.message || 'API denied the request (' + response.status + ').');
+    }
     return response.status === 204 ? null : response.json();
   }
   function make(tag, text, className) {const node = document.createElement(tag);node.textContent = text ?? '';

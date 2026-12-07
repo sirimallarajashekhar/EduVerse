@@ -17,7 +17,10 @@
       method, headers: { Accept: 'application/json', ...(method === 'POST' ? { 'Content-Type': 'application/json', RequestVerificationToken: token } : {}) },
       ...(payload ? { body: JSON.stringify(payload) } : {})
     });
-    if (!response.ok) throw Error('Operation rejected (' + response.status + '). Check active enrollment, holiday, schedule or permissions.');
+    if (!response.ok) {
+      const data = await response.json().catch(() => null);
+      throw Error(data?.message || 'Operation rejected (' + response.status + '). Check active enrollment, holiday, schedule or permissions.');
+    }
     return response.status === 204 ? null : response.json();
   };
   const select = (id, items, label, emptyLabel) => {
