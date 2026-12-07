@@ -9,7 +9,7 @@ namespace EduVerse.Mobile;
 public sealed record MobileLogin(string TenantSlug, string Email, string Password);
 public sealed record MobileSession(string AccessToken, DateTimeOffset ExpiresUtc,
     string DisplayName, string Email, string SubjectId, Guid TenantId, string RoleCode);
-public sealed record MobileLinkedStudent(Guid StudentId, Guid CampusId, string Relationship);
+public sealed record MobileLinkedStudent(Guid StudentId, Guid CampusId, string Relationship, string? StudentName = null, string? CampusName = null);
 public sealed record MobileStudentProfile(Guid Id, Guid CampusId, string AdmissionNumber,
     string GivenName, string FamilyName, string Status);
 public sealed record MobileAdmission(Guid Id, Guid TenantId, Guid CampusId, long ApplicationNumber,
@@ -33,7 +33,7 @@ public sealed record MobileAcademicItem(Guid Id, Guid TenantId, Guid CampusId,
     Guid? DepartmentId, DateOnly? StartsOn, DateOnly? EndsOn, bool IsActive);
 
 public sealed record MobileCampus(Guid Id, Guid TenantId, string Code, string DisplayName, bool IsActive);
-public sealed record MobileTeacherClass(Guid ClassId, Guid CampusId, Guid AcademicYearId);
+public sealed record MobileTeacherClass(Guid ClassId, Guid CampusId, Guid AcademicYearId, string? ClassName = null, string? YearName = null);
 public sealed record MobileTeacherStudent(Guid StudentId, Guid EnrollmentId, string AdmissionNumber,
     string GivenName, string FamilyName);
 public sealed record MobileAttendanceMark(Guid CampusId, Guid EnrollmentId, DateOnly Date,

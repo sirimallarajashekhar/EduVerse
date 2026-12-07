@@ -380,6 +380,7 @@ public sealed class AdvancedRbacIntegrationTests:IAsyncLifetime
             var json=await classes.Content.ReadAsStringAsync();
             Assert.Contains(classA.ToString("D"),json,StringComparison.OrdinalIgnoreCase);
             Assert.DoesNotContain(classB.ToString("D"),json,StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("className",json);
         }
         using(var roster=await refreshed.GetAsync(
             $"/api/v1/ownership/my/teaching/classes/{classA:D}/students?campusId={campus:D}"))
