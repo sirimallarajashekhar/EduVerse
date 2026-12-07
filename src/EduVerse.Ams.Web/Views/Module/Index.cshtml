@@ -118,18 +118,25 @@
   <ul ev-activities="purchases" data-ev-action="View Purchase order foundation" data-ev-action-key="purchases" id="purchases" class="small mt-3"></ul>
  </section></div>
 </div>
+<div ev-activities="approve-purchase" class="ev-card p-4 mb-3">
+ <form ev-activities="approve-purchase" data-ev-action="Approve purchase" data-ev-action-key="approve-purchase" id="approve-form" class="row g-2">
+  <div class="col-md-8"><label for="approve-purchase" class="form-label">Draft purchase</label><select id="approve-purchase" class="form-select" required></select></div>
+  <div class="col-md-4 d-flex align-items-end"><button class="btn btn-primary" type="submit">Approve purchase</button></div>
+  <p class="small text-secondary mb-0">A draft purchase must be approved before it can be ordered.</p>
+ </form>
+</div>
 <div ev-activities="order-purchase" class="ev-card p-4 mb-3">
  <form ev-activities="order-purchase" data-ev-action="Place purchase order" data-ev-action-key="order-purchase" id="order-form" class="row g-2">
-  <div class="col-md-8"><label for="order-purchase" class="form-label">Draft purchase</label><select id="order-purchase" class="form-select" required></select></div>
+  <div class="col-md-8"><label for="order-purchase" class="form-label">Approved purchase</label><select id="order-purchase" class="form-select" required></select></div>
   <div class="col-md-4 d-flex align-items-end"><button class="btn btn-primary" type="submit">Place purchase order</button></div>
-  <p class="small text-secondary mb-0">Placing the order moves a draft purchase to ORDERED. It can then be sent to finance review from Workflows.</p>
+  <p class="small text-secondary mb-0">Only an approved purchase can be ordered. Placing the order moves it to ORDERED. It can then be sent to finance review from Workflows.</p>
  </form>
 </div>
 <div ev-activities="cancel-purchase" class="ev-card p-4 mb-3">
  <form ev-activities="cancel-purchase" data-ev-action="Cancel purchase" data-ev-action-key="cancel-purchase" id="cancel-form" class="row g-2">
   <div class="col-md-8"><label for="cancel-purchase" class="form-label">Purchase to cancel</label><select id="cancel-purchase" class="form-select" required></select></div>
   <div class="col-md-4 d-flex align-items-end"><button class="btn btn-outline-danger" type="submit">Cancel purchase</button></div>
-  <p class="small text-secondary mb-0">A draft or ordered purchase can be cancelled. Once it has been sent to finance review it can no longer be cancelled here.</p>
+  <p class="small text-secondary mb-0">A draft, approved or ordered purchase can be cancelled. Once it has been sent to finance review it can no longer be cancelled here.</p>
  </form>
 </div>
 @section Scripts {<script src="/ams/js/ams-admin.js" asp-append-version="true"></script>}

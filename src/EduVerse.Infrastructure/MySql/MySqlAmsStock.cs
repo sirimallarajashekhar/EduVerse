@@ -127,16 +127,35 @@ public sealed partial class MySqlAmsStore
   await cmd.ExecuteNonQueryAsync(ct);await tx.CommitAsync(ct);
   return new AmsPurchase(id,r.VendorId,r.StockId,r.Quantity,r.UnitPrice,total,"DRAFT");
  }
- /// <summary>Moves a DRAFT purchase to ORDERED. Returns null when it is missing, in another campus, or no longer a draft.</summary>
- public async Task<AmsPurchase?> OrderPurchase(Guid tenant,Guid campus,Guid purchase,CancellationToken ct)
+ /// <summary>Moves a DRAFT purchase to APPROVED and records who approved it. Null when missing or in another campus; a conflict in any other state.</summary>
+ public async Task<AmsPurchase?> ApprovePurchase(Guid tenant,string actor,Guid campus,Guid purchase,CancellationToken ct)
  {
   await using var db=Connect();await db.OpenAsync(ct);
   await using var cmd=new MySqlCommand("""
-   UPDATE ams_purchase_orders SET status='ORDERED'
+   UPDATE ams_purchase_orders SET status='APPROVED',approved_by=@a,approved_utc=UTC_TIMESTAMP(6)
    WHERE tenant_id=@t AND campus_id=@c AND id=@id AND status='DRAFT'
    """,db);
+  Add(cmd,("@a",actor),("@t",Id(tenant)),("@c",Id(campus)),("@id",Id(purchase)));
+  if(await cmd.ExecuteNonQueryAsync(ct)!=1)
+  {
+   var state=await PurchaseStatus(db,tenant,campus,purchase,ct);
+   if(state is null)return null;
+   throw new AmsConflictException(state switch{
+    "APPROVED"=>"This purchase is already approved.",
+    "ORDERED"=>"This purchase has already been ordered.",
+    "CANCELLED"=>"This purchase was cancelled.",
+    _=>"Only draft purchases can be approved."});
+  }
+  return await ReadPurchase(db,tenant,campus,purchase,ct);
+ }
+ private static async Task<string?> PurchaseStatus(MySqlConnection db,Guid tenant,Guid campus,Guid purchase,CancellationToken ct)
+ {
+  await using var cmd=new MySqlCommand("SELECT status FROM ams_purchase_orders WHERE tenant_id=@t AND campus_id=@c AND id=@id",db);
   Add(cmd,("@t",Id(tenant)),("@c",Id(campus)),("@id",Id(purchase)));
-  if(await cmd.ExecuteNonQueryAsync(ct)!=1)return null;
+  return await cmd.ExecuteScalarAsync(ct) as string;
+ }
+ private static async Task<AmsPurchase?> ReadPurchase(MySqlConnection db,Guid tenant,Guid campus,Guid purchase,CancellationToken ct)
+ {
   await using var read=new MySqlCommand("""
    SELECT id,vendor_id,stock_item_id,ordered_quantity,unit_price,total_price,status
    FROM ams_purchase_orders WHERE tenant_id=@t AND campus_id=@c AND id=@id
@@ -146,7 +165,31 @@ public sealed partial class MySqlAmsStore
   return await rd.ReadAsync(ct)?new AmsPurchase(rd.GetGuid(0),rd.GetGuid(1),rd.GetGuid(2),
    rd.GetDecimal(3),rd.GetDecimal(4),rd.GetDecimal(5),rd.GetString(6)):null;
  }
- /// <summary>Cancels a DRAFT or ORDERED purchase. Null when missing or in another campus; a conflict once it is cancelled or with finance.</summary>
+ /// <summary>Moves an APPROVED purchase to ORDERED. Null when missing, in another campus or not approved; a draft is a conflict.</summary>
+ public async Task<AmsPurchase?> OrderPurchase(Guid tenant,Guid campus,Guid purchase,CancellationToken ct)
+ {
+  await using var db=Connect();await db.OpenAsync(ct);
+  await using var cmd=new MySqlCommand("""
+   UPDATE ams_purchase_orders SET status='ORDERED'
+   WHERE tenant_id=@t AND campus_id=@c AND id=@id AND status='APPROVED'
+   """,db);
+  Add(cmd,("@t",Id(tenant)),("@c",Id(campus)),("@id",Id(purchase)));
+  if(await cmd.ExecuteNonQueryAsync(ct)!=1)
+  {
+   if(await PurchaseStatus(db,tenant,campus,purchase,ct)=="DRAFT")
+    throw new AmsConflictException("Approve this purchase before ordering it.");
+   return null;
+  }
+  await using var read=new MySqlCommand("""
+   SELECT id,vendor_id,stock_item_id,ordered_quantity,unit_price,total_price,status
+   FROM ams_purchase_orders WHERE tenant_id=@t AND campus_id=@c AND id=@id
+   """,db);
+  Add(read,("@t",Id(tenant)),("@c",Id(campus)),("@id",Id(purchase)));
+  await using var rd=await read.ExecuteReaderAsync(ct);
+  return await rd.ReadAsync(ct)?new AmsPurchase(rd.GetGuid(0),rd.GetGuid(1),rd.GetGuid(2),
+   rd.GetDecimal(3),rd.GetDecimal(4),rd.GetDecimal(5),rd.GetString(6)):null;
+ }
+ /// <summary>Cancels a DRAFT, APPROVED or ORDERED purchase. Null when missing or in another campus; a conflict once it is cancelled or with finance.</summary>
  public async Task<AmsPurchase?> CancelPurchase(Guid tenant,Guid campus,Guid purchase,CancellationToken ct)
  {
   await using var db=Connect();await db.OpenAsync(ct);await using var tx=await db.BeginTransactionAsync(ct);

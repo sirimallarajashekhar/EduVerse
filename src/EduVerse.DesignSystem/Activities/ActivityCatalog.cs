@@ -250,6 +250,7 @@ public static class ActivityCatalog
             new("vendor-form","Register vendor"),
             new("vendor-list","View Vendors"),
             new("purchase-form","Save draft purchase"),
+            new("approve-purchase","Approve purchase"),
             new("order-purchase","Place purchase order"),
             new("cancel-purchase","Cancel purchase"),
             new("purchases","View Purchase order foundation"),

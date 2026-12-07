@@ -207,6 +207,16 @@ public sealed class AmsManagementTests:IAsyncLifetime
   Assert.Equal(HttpStatusCode.NotFound,foreign.StatusCode);
   using var wrongCampus=await c.PostAsync($"/api/v1/ams/purchases/{draft.Id:D}/order?campusId={foreignCampus:D}",null);
   Assert.Equal(HttpStatusCode.NotFound,wrongCampus.StatusCode);
+  using var orderDraft=await c.PostAsync($"/api/v1/ams/purchases/{draft.Id:D}/order?campusId={campus:D}",null);
+  Assert.Equal(HttpStatusCode.Conflict,orderDraft.StatusCode);
+  Assert.Contains("Approve",await orderDraft.Content.ReadAsStringAsync());
+  using var wrongApprove=await c.PostAsync($"/api/v1/ams/purchases/{draft.Id:D}/approve?campusId={foreignCampus:D}",null);
+  Assert.Equal(HttpStatusCode.NotFound,wrongApprove.StatusCode);
+  using var approved=await c.PostAsync($"/api/v1/ams/purchases/{draft.Id:D}/approve?campusId={campus:D}",null);
+  Assert.Equal(HttpStatusCode.OK,approved.StatusCode);
+  Assert.Equal("APPROVED",(await approved.Content.ReadFromJsonAsync<AmsPurchase>())!.Status);
+  using var approveAgain=await c.PostAsync($"/api/v1/ams/purchases/{draft.Id:D}/approve?campusId={campus:D}",null);
+  Assert.Equal(HttpStatusCode.Conflict,approveAgain.StatusCode);
   using var ordered=await c.PostAsync($"/api/v1/ams/purchases/{draft.Id:D}/order?campusId={campus:D}",null);
   Assert.Equal(HttpStatusCode.OK,ordered.StatusCode);
   Assert.Equal("ORDERED",(await ordered.Content.ReadFromJsonAsync<AmsPurchase>())!.Status);
@@ -227,6 +237,10 @@ public sealed class AmsManagementTests:IAsyncLifetime
   Assert.Equal("CANCELLED",(await cancelled.Content.ReadFromJsonAsync<AmsPurchase>())!.Status);
   using var cancelAgain=await c.PostAsync($"/api/v1/ams/purchases/{spare.Id:D}/cancel?campusId={campus:D}",null);
   Assert.Equal(HttpStatusCode.Conflict,cancelAgain.StatusCode);
+  using var memberApprove=await memberClient.PostAsync($"/api/v1/ams/purchases/{spare.Id:D}/approve?campusId={campus:D}",null);
+  Assert.Equal(HttpStatusCode.Forbidden,memberApprove.StatusCode);
+  using var cancelledApprove=await c.PostAsync($"/api/v1/ams/purchases/{spare.Id:D}/approve?campusId={campus:D}",null);
+  Assert.Equal(HttpStatusCode.Conflict,cancelledApprove.StatusCode);
   using var orderCancelled=await c.PostAsync($"/api/v1/ams/purchases/{spare.Id:D}/order?campusId={campus:D}",null);
   Assert.Equal(HttpStatusCode.NotFound,orderCancelled.StatusCode);
   using var cancelOrdered=await c.PostAsync($"/api/v1/ams/purchases/{draft.Id:D}/cancel?campusId={campus:D}",null);
