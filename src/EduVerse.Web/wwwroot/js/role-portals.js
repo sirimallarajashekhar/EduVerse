@@ -57,7 +57,7 @@
           if (section === 'attendance') return x.date + ' · ' + x.status + ' (' + x.scope + ')';
           if (section === 'results') return x.exam + ' · ' + x.percentage + '% · ' + (x.passed ? 'Passed' : 'Not passed');
           if (section === 'notices') return x.title + ' — ' + x.body;
-          if (section === 'timetable') return 'Day ' + x.dayOfWeek + ' · ' + x.class + ' · ' + x.subject +
+          if (section === 'timetable') return (['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'][x.dayOfWeek - 1] || 'Day ' + x.dayOfWeek) + ' · ' + x.class + ' · ' + x.subject +
           ' (' + x.startsAt + '–' + x.endsAt + ')';
           return x.title + ' · Due ' + new Date(x.dueUtc).toLocaleDateString() + ' · ' + x.instructions;
         });
