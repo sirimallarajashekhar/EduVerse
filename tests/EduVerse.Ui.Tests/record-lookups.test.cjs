@@ -58,3 +58,15 @@ test('Late clearance cannot offboard the previously selected employee',async()=>
  pending[second]({outstandingAssets:0});await tick();pending[first]({outstandingAssets:0});await tick();
  w.document.getElementById('exit-button').click();await tick();assert.equal(posts[0].employeeId,second);dom.window.close();
 });
+test('A teacher with no campus is told to ask the administrator',async()=>{
+ const dom=page(async url=>String(url).includes('campuses')?response([]):response([]),form);await tick();
+ assert.match(dom.window.document.querySelector('[role=status]').textContent,/No campus is available.*campus access.*teacher permissions/);dom.window.close();
+});
+test('A teacher with a campus but no timetable is told no classes are assigned',async()=>{
+ const dom=page(async url=>String(url).includes('campuses')?response([{id:a,label:'North Campus'}]):response([]),form);await tick();
+ assert.match(dom.window.document.querySelector('[role=status]').textContent,/No classes are assigned to you on this campus/);dom.window.close();
+});
+test('A teacher refused by the lookup is pointed at campus access and permissions',async()=>{
+ const dom=page(async()=>({ok:false,status:403,json:async()=>[]}),form);await tick();
+ assert.match(dom.window.document.querySelector('[role=status]').textContent,/campus access and teacher permissions/);dom.window.close();
+});
