@@ -46,6 +46,9 @@ public sealed class AmsProxyController(IHttpClientFactory clients):ControllerBas
   if(!PostPaths.Contains(path))return Task.FromResult<IActionResult>(NotFound());
   return Forward(HttpMethod.Post,"api/v1/ams/"+path,body.GetRawText(),key,ct);
  }
+ [HttpPost("purchases/{id:guid}/approve")]
+ public Task<IActionResult> ApprovePurchase(Guid id,Guid campusId,CancellationToken ct)=>
+  Forward(HttpMethod.Post,$"api/v1/ams/purchases/{id:D}/approve?campusId={campusId:D}",null,null,ct);
  [HttpPost("purchases/{id:guid}/order")]
  public Task<IActionResult> OrderPurchase(Guid id,Guid campusId,CancellationToken ct)=>
   Forward(HttpMethod.Post,$"api/v1/ams/purchases/{id:D}/order?campusId={campusId:D}",null,null,ct);

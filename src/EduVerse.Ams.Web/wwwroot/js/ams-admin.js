@@ -59,8 +59,9 @@
     list('category-list', categories, (r) => r.code + ' · ' + r.name);
     list('vendor-list', vendors, (r) => r.name + (r.email ? ' · ' + r.email : ''));
     list('stock-items', stock, (r) => r.sku + ' · ' + r.name + ' · ' + r.quantity + ' ' + r.unit + (r.lowStock ? ' · LOW STOCK' : ''));
-    select('order-purchase', purchases.filter((r) => r.status === 'DRAFT'), (r) => (stock.find((s) => s.id === r.stockId)?.name || 'Item') + ' · ' + (vendors.find((v) => v.id === r.vendorId)?.name || 'Vendor') + ' · ' + r.quantity + ' × ' + money(r.unitPrice), 'Select draft purchase');
-    select('cancel-purchase', purchases.filter((r) => r.status === 'DRAFT' || r.status === 'ORDERED'), (r) => r.status + ' · ' + (stock.find((s) => s.id === r.stockId)?.name || 'Item') + ' · ' + (vendors.find((v) => v.id === r.vendorId)?.name || 'Vendor') + ' · ' + r.quantity + ' × ' + money(r.unitPrice), 'Select purchase');
+    select('approve-purchase', purchases.filter((r) => r.status === 'DRAFT'), (r) => (stock.find((s) => s.id === r.stockId)?.name || 'Item') + ' · ' + (vendors.find((v) => v.id === r.vendorId)?.name || 'Vendor') + ' · ' + r.quantity + ' × ' + money(r.unitPrice), 'Select draft purchase');
+    select('order-purchase', purchases.filter((r) => r.status === 'APPROVED'), (r) => (stock.find((s) => s.id === r.stockId)?.name || 'Item') + ' · ' + (vendors.find((v) => v.id === r.vendorId)?.name || 'Vendor') + ' · ' + r.quantity + ' × ' + money(r.unitPrice), 'Select approved purchase');
+    select('cancel-purchase', purchases.filter((r) => ['DRAFT', 'APPROVED', 'ORDERED'].includes(r.status)), (r) => r.status + ' · ' + (stock.find((s) => s.id === r.stockId)?.name || 'Item') + ' · ' + (vendors.find((v) => v.id === r.vendorId)?.name || 'Vendor') + ' · ' + r.quantity + ' × ' + money(r.unitPrice), 'Select purchase');
     list('purchases', purchases, (r) => r.status + ' · ' + r.quantity + ' × ' + money(r.unitPrice) + ' = ' + money(r.total));
     const workList = $('work-orders');workList?.replaceChildren();
     for (const order of orders) {
@@ -121,6 +122,7 @@
     campusId: campus(), vendorId: value('purchase-vendor'), stockId: value('purchase-stock'),
     quantity: Number(value('purchase-quantity')), unitPrice: Number(value('purchase-price'))
   }));
+  form('approve-form', () => request('purchases/' + encodeURIComponent(value('approve-purchase')) + '/approve', 'POST', null, { campusId: campus() }));
   form('order-form', () => request('purchases/' + encodeURIComponent(value('order-purchase')) + '/order', 'POST', null, { campusId: campus() }));
   form('cancel-form', () => {
     if (!confirm('Cancel this purchase?')) return;

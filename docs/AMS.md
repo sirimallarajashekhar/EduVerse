@@ -14,7 +14,7 @@ Apply `database/migrations/011_ams_assets_inventory.sql` after migrations 001–
 - `ams_stock_items`: campus SKU, units, quantity and reorder threshold.
 - `ams_stock_movements`: immutable movement ledger with unique tenant idempotency key, SHA-256 payload digest, actor, and resulting balance.
 - `ams_vendors`: campus vendors.
-- `ams_purchase_orders`: draft purchase order, quantity, unit price and total.
+- `ams_purchase_orders`: purchase order, quantity, unit price and total, with a status of DRAFT, APPROVED, ORDERED or CANCELLED and who approved it.
 
 All dependent asset/stock/PO foreign keys enforce tenant+campus scope, including building, department and employee references.
 
@@ -34,6 +34,9 @@ All paths are relative to `/api/v1/ams`. GET endpoints use `campusId`; the write
 | GET/POST | `/stock` | Inventory stock and low-stock flag |
 | POST | `/stock/movements` | Idempotent IN, OUT and positive ADJUST |
 | GET/POST | `/purchases` | Draft purchase orders |
+| POST | `/purchases/{id}/approve` | Approve a draft (admin) |
+| POST | `/purchases/{id}/order` | Order an approved purchase |
+| POST | `/purchases/{id}/cancel` | Cancel a draft, approved or ordered purchase not yet with finance |
 | GET | `/dashboard` | Campus metrics |
 
 ## Core invariants
@@ -42,7 +45,7 @@ All paths are relative to `/api/v1/ams`. GET endpoints use `campusId`; the write
 - Stock movement requires `Idempotency-Key` of 8–128 printable ASCII characters. Repeating the same key and normalized request returns the same original movement; changing the payload with the same key yields HTTP 409. Tenant-row InnoDB locks serialize stock operations and protect against concurrent negative quantities.
 - `OUT` subtracts quantity. `IN` and initial `ADJUST` are positive additions; negative stock adjustments, shrinkage approvals, stocktakes and controlled variance journaling are future work.
 - `quantity <= reorder_level` flags low stock. No external alerts or notifications yet.
-- Purchase orders are **DRAFT records** only; they do not reserve or receive stock, pay vendors, approve spending or update inventory. Receipt of goods requires a separate verified `IN` stock movement.
+- A purchase moves DRAFT, then APPROVED, then ORDERED, and can be cancelled before finance review. Purchases do not reserve or receive stock, pay vendors or update inventory; approval records who approved it but is not a spending limit. Receipt of goods requires a separate verified `IN` stock movement.
 - Monetary purchase amounts and stock quantities use MySQL DECIMAL(18,2) and C# decimal rather than floating point.
 - The API currently limits AMS operations to the tenant ADMIN role; more granular custodians, warehouse clerks and approvals belong in the future RBAC expansion.
 

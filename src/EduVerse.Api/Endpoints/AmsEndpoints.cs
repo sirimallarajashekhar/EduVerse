@@ -41,6 +41,8 @@ public static class AmsEndpoints
    await Write(()=>s.MoveStock(r,http.Request.Headers["Idempotency-Key"].ToString(),ct)));
   g.MapPost("/purchases",async (AmsPurchaseCreate r,AmsService s,CancellationToken ct)=>
    await Write(()=>s.AddPurchase(r,ct)));
+  g.MapPost("/purchases/{id:guid}/approve",async (Guid id,Guid campusId,AmsService s,CancellationToken ct)=>
+   await Write(()=>s.ApprovePurchase(campusId,id,ct)));
   g.MapPost("/purchases/{id:guid}/order",async (Guid id,Guid campusId,AmsService s,CancellationToken ct)=>
    await Write(()=>s.OrderPurchase(campusId,id,ct)));
   g.MapPost("/purchases/{id:guid}/cancel",async (Guid id,Guid campusId,AmsService s,CancellationToken ct)=>
