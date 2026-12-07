@@ -35,6 +35,15 @@
   </form>
   <p id="link-message" role="status" class="small mt-3 mb-0"></p>
 </div>
+<div ev-activities="grant-campus" class="ev-card p-4 mb-4">
+  <p class="text-secondary small">Let a login work on a campus. Teachers, staff and parents only see data for campuses they have been given.</p>
+  <form ev-activities="grant-campus" data-ev-action="Give campus access" data-ev-action-key="grant-campus" id="access-form" class="row g-3">
+    <div class="col-md-5"><label class="form-label" for="access-user">Login</label><select id="access-user" class="form-select" required></select></div>
+    <div class="col-md-5"><label class="form-label" for="access-campus">Campus</label><select id="access-campus" class="form-select" required></select></div>
+    <div class="col-md-2 d-flex align-items-end"><button type="submit" class="btn btn-primary w-100">Give access</button></div>
+  </form>
+  <p id="access-message" role="status" class="small mt-3 mb-0"></p>
+</div>
 <div ev-activities="user-rows" class="ev-card p-4">
 
   <div ev-activities="user-rows" data-ev-action="View Active users" data-ev-action-key="user-rows" id="ev-action-user-rows" class="table-responsive">
@@ -47,6 +56,6 @@
 
 <p id="invite-message" role="status" class="small mt-3"></p>
 
-@section Scripts { <script src="~/js/user-admin.js" asp-append-version="true"></script><script src="~/js/link-portal.js" asp-append-version="true"></script> }
+@section Scripts { <script src="~/js/user-admin.js" asp-append-version="true"></script><script src="~/js/link-portal.js" asp-append-version="true"></script><script src="~/js/campus-access.js" asp-append-version="true"></script> }
 
 </div>

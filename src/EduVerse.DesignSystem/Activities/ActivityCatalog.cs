@@ -94,6 +94,7 @@ public static class ActivityCatalog
             new("invite-form","Invite"),
             new("user-rows","View Active users"),
             new("link-portal","Link login to student"),
+            new("grant-campus","Give campus access"),
         }),
         ["academics"] = new("Academic activities","/admin/academics", new ActivityLink[]
         {
