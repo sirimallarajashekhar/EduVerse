@@ -19,6 +19,7 @@ public interface IAttendanceStore
 }
 
 public sealed class AttendanceScopeException:Exception { }
+public sealed class AttendanceRuleException(string message):Exception(message) { }
 public sealed class TimetableConflictException:Exception
 {
  public TimetableConflictException():base("Teacher, class or campus period overlaps an existing timetable allocation.") { }

@@ -130,7 +130,8 @@ public sealed class AttendanceManagementTests:IAsyncLifetime
   Assert.Equal(HttpStatusCode.OK,mark.StatusCode);
   using var unscheduled=await client.PostAsJsonAsync("/api/v1/attendance/students",
    new StudentAttendanceMark(campus,setup.Enrollment,Day,overlapping.Id,"PRESENT",null));
-  Assert.Equal(HttpStatusCode.NotFound,unscheduled.StatusCode);
+  Assert.Equal(HttpStatusCode.Conflict,unscheduled.StatusCode);
+  Assert.Contains("scheduled",await unscheduled.Content.ReadAsStringAsync());
  }
  [Fact]
  public async Task DailyAttendanceIsIdempotentAndHolidayAware()
