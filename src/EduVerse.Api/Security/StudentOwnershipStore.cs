@@ -6,7 +6,7 @@ namespace EduVerse.Api.Security;
 
 public sealed record StudentPortalLinkRequest(Guid CampusId,Guid StudentId,Guid UserId,string Relationship);
 public sealed record OwnedStudent(Guid Id,Guid CampusId,string AdmissionNumber,string GivenName,string FamilyName,string Status);
-public sealed record AssignedClass(Guid ClassId,Guid CampusId,Guid AcademicYearId);
+public sealed record AssignedClass(Guid ClassId,Guid CampusId,Guid AcademicYearId,string ClassName="",string YearName="");
 public sealed record LinkedStudent(Guid StudentId,Guid CampusId,string Relationship,string StudentName="",string CampusName="");
 
 /// <summary>
@@ -136,9 +136,12 @@ public sealed class StudentOwnershipStore(string connectionString,IIdentityStore
         var items=new List<AssignedClass>();
         await using var db=Open();await db.OpenAsync(ct);
         await using var cmd=new MySqlCommand("""
-            SELECT DISTINCT t.class_item_id,t.campus_id,t.academic_year_id
+            SELECT DISTINCT t.class_item_id,t.campus_id,t.academic_year_id,
+                   COALESCE(cls.display_name,''),COALESCE(y.display_name,'')
             FROM academic_timetable_slots t
             JOIN campuses c ON c.tenant_id=t.tenant_id AND c.id=t.campus_id AND c.is_active=1
+            LEFT JOIN academic_catalog cls ON cls.tenant_id=t.tenant_id AND cls.campus_id=t.campus_id AND cls.id=t.class_item_id
+            LEFT JOIN academic_years y ON y.tenant_id=t.tenant_id AND y.campus_id=t.campus_id AND y.id=t.academic_year_id
             WHERE t.tenant_id=@tenant AND t.campus_id=@campus
               AND t.teacher_subject_id=@subject AND t.is_active=1
             ORDER BY t.class_item_id LIMIT 200
@@ -147,7 +150,7 @@ public sealed class StudentOwnershipStore(string connectionString,IIdentityStore
             ("@subject",actor.Subject));
         await using var reader=await cmd.ExecuteReaderAsync(ct);
         while(await reader.ReadAsync(ct))
-            items.Add(new AssignedClass(reader.GetGuid(0),reader.GetGuid(1),reader.GetGuid(2)));
+            items.Add(new AssignedClass(reader.GetGuid(0),reader.GetGuid(1),reader.GetGuid(2),reader.GetString(3),reader.GetString(4)));
         return items;
     }
 

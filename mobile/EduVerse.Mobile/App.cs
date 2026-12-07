@@ -487,7 +487,7 @@ public sealed partial class App : Application
                 foreach (var assigned in classes)
                 {
                     var current = assigned;
-                    var rosterButton = Action($"Class {current.ClassId:D} — students");
+                    var rosterButton = Action($"{(string.IsNullOrWhiteSpace(current.ClassName) ? "Class" : current.ClassName)}{(string.IsNullOrWhiteSpace(current.YearName) ? "" : " · " + current.YearName)} — students");
                     rosterButton.Clicked += async (_, _) =>
                     {
                         rosterButton.IsEnabled = false;
@@ -653,7 +653,7 @@ public sealed partial class App : Application
                 foreach (var link in students)
                 {
                     var student = link;
-                    var open = Action($"Student {student.StudentId:D}");
+                    var open = Action(string.IsNullOrWhiteSpace(student.StudentName) ? "Student" : student.StudentName);
                     open.Clicked += async (_, _) =>
                         await _root.Navigation.PushAsync(LinkedStudentPage(student, parent));
                     layout.Children.Add(open);
@@ -681,8 +681,8 @@ public sealed partial class App : Application
     {
         var layout = new VerticalStackLayout { Spacing = 14 };
         layout.Children.Add(Heading(parent ? "Child details" : "My academic details"));
-        layout.Children.Add(Note($"Student ID: {link.StudentId:D}"));
-        layout.Children.Add(Note($"Campus ID: {link.CampusId:D}"));
+        layout.Children.Add(Note(string.IsNullOrWhiteSpace(link.StudentName) ? "Student" : link.StudentName));
+        if (!string.IsNullOrWhiteSpace(link.CampusName)) layout.Children.Add(Note($"Campus: {link.CampusName}"));
 
         var path = parent
             ? $"api/v1/portals/parent/children/{link.StudentId:D}/"
