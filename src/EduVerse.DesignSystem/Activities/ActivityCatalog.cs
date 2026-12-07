@@ -249,6 +249,7 @@ public static class ActivityCatalog
             new("vendor-form","Register vendor"),
             new("vendor-list","View Vendors"),
             new("purchase-form","Save draft purchase"),
+            new("order-purchase","Place purchase order"),
             new("purchases","View Purchase order foundation"),
         }),
         ["students"] = new("Student activities","/admin/students", new ActivityLink[]
