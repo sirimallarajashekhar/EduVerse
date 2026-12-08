@@ -56,6 +56,9 @@ public static class RolePortalEndpoints
         group.MapGet("/parent/children/{studentId:guid}/notices",async (
             Guid studentId,Guid campusId,RolePortalStore store,CancellationToken ct)=>
             await Owned(()=>store.Notices(campusId,studentId,"PARENT",ct)));
+        group.MapGet("/parent/children/{studentId:guid}/timetable",async (
+            Guid studentId,Guid campusId,RolePortalStore store,CancellationToken ct)=>
+            await Owned(()=>store.Timetable(campusId,studentId,"PARENT",ct)));
         group.MapGet("/student/{studentId:guid}/attendance",async (
             Guid studentId,Guid campusId,RolePortalStore store,CancellationToken ct)=>
             await Owned(()=>store.Attendance(campusId,studentId,"SELF",ct)));
@@ -64,7 +67,7 @@ public static class RolePortalEndpoints
             await Owned(()=>store.Results(campusId,studentId,"SELF",ct)));
         group.MapGet("/student/{studentId:guid}/timetable",async (
             Guid studentId,Guid campusId,RolePortalStore store,CancellationToken ct)=>
-            await Owned(()=>store.Timetable(campusId,studentId,ct)));
+            await Owned(()=>store.Timetable(campusId,studentId,"SELF",ct)));
         group.MapGet("/student/{studentId:guid}/assignments",async (
             Guid studentId,Guid campusId,RolePortalStore store,CancellationToken ct)=>
             await Owned(()=>store.Assignments(campusId,studentId,ct)));

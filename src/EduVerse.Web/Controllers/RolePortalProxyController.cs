@@ -25,7 +25,7 @@ public sealed class RolePortalProxyController(IHttpClientFactory clients):Contro
     };
     private static readonly HashSet<string> ParentSections = new(StringComparer.Ordinal)
     {
-        "attendance","results","notices"
+        "attendance","results","timetable","notices"
     };
 
     [HttpGet("{**route}")]

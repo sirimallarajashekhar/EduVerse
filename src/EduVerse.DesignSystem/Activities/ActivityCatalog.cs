@@ -38,6 +38,7 @@ public static class ActivityCatalog
         }),
         ["parent"] = new("Parent activities","/portal/parent", new ActivityLink[]
         {
+            new("timetable","View Timetable"),
             new("attendance","View Attendance"),
             new("results","View Published results"),
             new("notices","View Announcements"),

@@ -49,7 +49,7 @@
     try {
       const base = kind === 'parent' ? 'parent/children/' + link.studentId : 'student/' + link.studentId;
       const suffix = query(link.campusId);
-      const sections = kind === 'parent' ? ['attendance', 'results', 'notices'] :
+      const sections = kind === 'parent' ? ['attendance', 'results', 'timetable', 'notices'] :
       ['attendance', 'results', 'timetable', 'assignments', 'notices'];
       const data = await Promise.all(sections.map((section) => api(base + '/' + section + suffix)));
       sections.forEach((section, i) => {
