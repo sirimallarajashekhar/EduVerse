@@ -34,9 +34,9 @@ public sealed partial class App : Application
         });
     }
 
-    private static Label Heading(string text) => new() { Text = text, FontSize = 27, FontAttributes = FontAttributes.Bold, TextColor = Color.FromArgb("#173D7A") };
+    private static Label Heading(string text) => new() { Text = text, FontSize = 27, FontAttributes = FontAttributes.Bold, TextColor = Color.FromArgb("#1F5C3C") };
     private static Label Note(string text) => new() { Text = text, FontSize = 14, TextColor = Colors.DimGray };
-    private static Button Action(string text) => new() { Text = text, BackgroundColor = Color.FromArgb("#173D7A"), TextColor = Colors.White, CornerRadius = 12 };
+    private static Button Action(string text) => new() { Text = text, BackgroundColor = Color.FromArgb("#1F5C3C"), TextColor = Colors.White, CornerRadius = 12 };
     private static ContentPage Page(string title, View content) => new()
     {
         Title = title,
@@ -215,7 +215,7 @@ public sealed partial class App : Application
                 content.Children.Add(Note("Live institution dashboard"));
                 content.Children.Add(new Border
                 {
-                    Stroke = Color.FromArgb("#E0E6ED"), StrokeThickness = 1,
+                    Stroke = Color.FromArgb("#DDE5DD"), StrokeThickness = 1,
                     Padding = new Thickness(12),
                     Content = Note(DisplayRecord(dashboard))
                 });
@@ -323,7 +323,7 @@ public sealed partial class App : Application
                     }
                     content.Children.Add(new Border
                     {
-                        Stroke = Color.FromArgb("#E0E6ED"),
+                        Stroke = Color.FromArgb("#DDE5DD"),
                         Padding = new Thickness(12),
                         Content = item
                     });
@@ -457,7 +457,7 @@ public sealed partial class App : Application
                     details.Children.Add(open);
                     content.Children.Add(new Border
                     {
-                        Stroke = Color.FromArgb("#E0E6ED"), StrokeThickness = 1,
+                        Stroke = Color.FromArgb("#DDE5DD"), StrokeThickness = 1,
                         Padding = new Thickness(14), Content = details
                     });
                 }
@@ -752,7 +752,7 @@ public sealed partial class App : Application
             foreach (var item in result.EnumerateArray())
                 list.Children.Add(new Border
                 {
-                    Stroke = Color.FromArgb("#E0E6ED"),
+                    Stroke = Color.FromArgb("#DDE5DD"),
                     StrokeThickness = 1,
                     Padding = new Thickness(12),
                     Content = new Label { Text = DisplayRecord(item), LineBreakMode = LineBreakMode.WordWrap }
