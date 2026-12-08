@@ -58,7 +58,7 @@
           if (section === 'results') return x.exam + ' · ' + x.percentage + '% · ' + (x.passed ? 'Passed' : 'Not passed');
           if (section === 'notices') return x.title + ' — ' + x.body;
           if (section === 'timetable') return (['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'][x.dayOfWeek - 1] || 'Day ' + x.dayOfWeek) + ' · ' + x.class + ' · ' + x.subject +
-          ' (' + x.startsAt + '–' + x.endsAt + ')';
+          ' (' + String(x.startsAt).slice(0, 5) + '–' + String(x.endsAt).slice(0, 5) + ')';
           return x.title + ' · Due ' + new Date(x.dueUtc).toLocaleDateString() + ' · ' + x.instructions;
         });
         renderList(el(section), rows, section);
