@@ -34,7 +34,7 @@
   });
   attach('p23-load-submissions', async () => {
     const rows = await request('teacher/submissions?campusId=' + campus());
-    list(el('p23-submissions'), rows, (x) => x.id + ' · ' + x.status + (x.score === null ? '' : ' · ' + x.score));
+    list(el('p23-submissions'), rows, (x) => (x.studentName || 'Student') + ' · ' + (x.assignmentTitle || 'Assignment') + ' · ' + x.status + (x.score === null ? '' : ' · ' + x.score));
     status('Loaded assigned submissions.');
   });
   submit('phase23-grade-form', async () => {
@@ -52,7 +52,7 @@
   attach('p23-load-work', async () => {
     const rows = await request('student/' + valid('p23-student', 'student') +
     '/submissions?campusId=' + valid('p23-campus', 'campus'));
-    list(el('p23-work'), rows, (x) => x.assignmentId + ' · ' + x.status + (
+    list(el('p23-work'), rows, (x) => (x.assignmentTitle || 'Assignment') + ' · ' + x.status + (
     x.score === null ? '' : ' · Score ' + x.score) + (x.feedback ? ' · ' + x.feedback : ''));
     status('My submissions loaded.');
   });

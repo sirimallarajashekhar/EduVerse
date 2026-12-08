@@ -13,7 +13,7 @@ public sealed record ParentConversation(Guid CampusId,Guid StudentId,string Subj
 public sealed record ConversationReply(Guid CampusId,Guid ThreadId,string Body);
 public sealed record LearningApproval(Guid CampusId,Guid ContentId);
 public sealed record WorkflowAssignment(Guid Id,string Title,string Status);
-public sealed record WorkflowSubmission(Guid Id,Guid AssignmentId,Guid EnrollmentId,string Status,decimal? Score,string? Feedback);
+public sealed record WorkflowSubmission(Guid Id,Guid AssignmentId,Guid EnrollmentId,string Status,decimal? Score,string? Feedback,string? AssignmentTitle=null,string? StudentName=null);
 public sealed record WorkflowThread(Guid Id,Guid StudentId,string Subject,string Status);
 public sealed record WorkflowMessage(Guid Id,string Author,string Body,DateTime CreatedUtc);
 public sealed record LearningReview(Guid Id,string Type,string Title,string Status);
@@ -157,8 +157,9 @@ public sealed partial class RoleLearningWorkflowStore(string connectionString,IT
         await using var db=Connect();await db.OpenAsync(ct);await using var tx=await db.BeginTransactionAsync(ct);
         if(!await Owns(db,tx,actor,campus,student,"SELF",ct))throw new UnauthorizedAccessException();
         await using var cmd=new MySqlCommand("""
-            SELECT sub.id,sub.assignment_id,sub.enrollment_id,sub.status,sub.score,sub.feedback
+            SELECT sub.id,sub.assignment_id,sub.enrollment_id,sub.status,sub.score,sub.feedback,asg.title
             FROM learning_submissions sub
+            JOIN learning_assignments asg ON asg.tenant_id=sub.tenant_id AND asg.campus_id=sub.campus_id AND asg.id=sub.assignment_id
             JOIN student_enrollments e ON e.tenant_id=sub.tenant_id AND e.campus_id=sub.campus_id
              AND e.id=sub.enrollment_id AND e.student_id=@student
             WHERE sub.tenant_id=@t AND sub.campus_id=@c
@@ -169,7 +170,7 @@ public sealed partial class RoleLearningWorkflowStore(string connectionString,IT
           while(await reader.ReadAsync(ct))
             results.Add(new WorkflowSubmission(reader.GetGuid(0),reader.GetGuid(1),reader.GetGuid(2),
                 reader.GetString(3),reader.IsDBNull(4)?null:reader.GetDecimal(4),
-                reader.IsDBNull(5)?null:reader.GetString(5)));
+                reader.IsDBNull(5)?null:reader.GetString(5),reader.GetString(6)));
         await tx.CommitAsync(ct);return results;
     }
 
@@ -179,7 +180,7 @@ public sealed partial class RoleLearningWorkflowStore(string connectionString,IT
         var results=new List<WorkflowSubmission>();
         await using var db=Connect();await db.OpenAsync(ct);
         await using var cmd=new MySqlCommand("""
-            SELECT DISTINCT sub.id,sub.assignment_id,sub.enrollment_id,sub.status,sub.score,sub.feedback
+            SELECT DISTINCT sub.id,sub.assignment_id,sub.enrollment_id,sub.status,sub.score,sub.feedback,a.title,CONCAT(st.given_name,' ',st.family_name)
             FROM learning_submissions sub
             JOIN learning_assignments a ON a.tenant_id=sub.tenant_id AND a.campus_id=sub.campus_id
               AND a.id=sub.assignment_id
@@ -188,6 +189,7 @@ public sealed partial class RoleLearningWorkflowStore(string connectionString,IT
             JOIN student_enrollments e ON e.tenant_id=sub.tenant_id AND e.campus_id=sub.campus_id
               AND e.id=sub.enrollment_id AND e.academic_year_id=l.academic_year_id
               AND e.academic_item_id=l.class_id
+            JOIN students st ON st.tenant_id=e.tenant_id AND st.campus_id=e.campus_id AND st.id=e.student_id
             JOIN academic_timetable_slots slot ON slot.tenant_id=l.tenant_id AND slot.campus_id=l.campus_id
               AND slot.class_item_id=l.class_id AND slot.academic_year_id=l.academic_year_id
               AND slot.subject_id=l.subject_id AND slot.is_active=1 AND slot.teacher_subject_id=@actor
@@ -199,7 +201,7 @@ public sealed partial class RoleLearningWorkflowStore(string connectionString,IT
         while(await reader.ReadAsync(ct))
             results.Add(new WorkflowSubmission(reader.GetGuid(0),reader.GetGuid(1),reader.GetGuid(2),
                 reader.GetString(3),reader.IsDBNull(4)?null:reader.GetDecimal(4),
-                reader.IsDBNull(5)?null:reader.GetString(5)));
+                reader.IsDBNull(5)?null:reader.GetString(5),reader.GetString(6),reader.GetString(7)));
         return results;
     }
 
