@@ -130,10 +130,11 @@ public sealed partial class RoleLearningWorkflowStore
         if(!await CanReadThread(db,tx,actor,campus,thread,ct))return null;
         var results=new List<WorkflowMessage>();
         await using var cmd=new MySqlCommand("""
-            SELECT id,author_subject,body,created_utc
-            FROM learning_parent_messages
-            WHERE tenant_id=@t AND campus_id=@c AND thread_id=@thread
-            ORDER BY created_utc LIMIT 300
+            SELECT m.id,COALESCE(u.display_name,'Former member'),m.body,m.created_utc
+            FROM learning_parent_messages m
+            LEFT JOIN identity_users u ON u.id=m.author_subject
+            WHERE m.tenant_id=@t AND m.campus_id=@c AND m.thread_id=@thread
+            ORDER BY m.created_utc LIMIT 300
             """,db,tx);
         Add(cmd,("@t",Id(actor.TenantId)),("@c",Id(campus)),("@thread",Id(thread)));
         await using(var rd=await cmd.ExecuteReaderAsync(ct))
@@ -175,8 +176,11 @@ public sealed partial class RoleLearningWorkflowStore
            AND link.subject_id<>@actor
           """,ct,("@t",Id(actor.TenantId)),("@c",Id(request.CampusId)),
            ("@thread",Id(request.ThreadId)),("@actor",actor.SubjectId),("@body",body));
+        await using var nameCmd=new MySqlCommand("SELECT display_name FROM identity_users WHERE id=@actor",db,tx);
+        Add(nameCmd,("@actor",actor.SubjectId));
+        var author=(await nameCmd.ExecuteScalarAsync(ct)) as string ?? "You";
         await tx.CommitAsync(ct);
-        return new WorkflowMessage(id,actor.SubjectId,body,DateTime.UtcNow);
+        return new WorkflowMessage(id,author,body,DateTime.UtcNow);
     }
 
     public async Task<IReadOnlyList<LearningReview>> Reviews(Guid campus,CancellationToken ct)

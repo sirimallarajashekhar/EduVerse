@@ -88,8 +88,9 @@ public sealed partial class MySqlLearningStore
  {
   await using var db=Connect();await db.OpenAsync(ct);
   return await Query(db,null,"""
-   SELECT id,thread_id,author_subject,body,created_utc FROM learning_parent_messages
-   WHERE tenant_id=@t AND campus_id=@c AND thread_id=@thread ORDER BY created_utc LIMIT 500
+   SELECT m.id,m.thread_id,COALESCE(u.display_name,'Former member'),m.body,m.created_utc FROM learning_parent_messages m
+   LEFT JOIN identity_users u ON u.id=m.author_subject
+   WHERE m.tenant_id=@t AND m.campus_id=@c AND m.thread_id=@thread ORDER BY m.created_utc LIMIT 500
    """,r=>new ParentMessageRecord(r.GetGuid(0),r.GetGuid(1),r.GetString(2),
      r.GetString(3),Utc(r.GetDateTime(4))),
    ct,("@t",Id(tenant)),("@c",Id(campus)),("@thread",Id(thread)));
