@@ -201,6 +201,34 @@ public sealed class RolePortalStore(string connectionString,ITenantContext conte
         return items;
     }
 
+    public async Task<IReadOnlyList<PortalTimetable>> TeachingTimetable(Guid campus,CancellationToken ct)
+    {
+        var actor=await Actor(ct);
+        var identity=new EduVerse.Domain.TenantIdentity(actor.Tenant,actor.Subject);
+        if(campus==Guid.Empty || !await identities.HasPermissionAsync(identity,"learning.read",campus,ct))
+            throw new UnauthorizedAccessException();
+        var list=new List<PortalTimetable>();
+        await using var db=Open();await db.OpenAsync(ct);
+        await using var cmd=new MySqlCommand("""
+            SELECT t.day_of_week,cls.display_name,sub.display_name,p.starts_at,p.ends_at
+            FROM academic_timetable_slots t
+            JOIN academic_catalog cls ON cls.tenant_id=t.tenant_id AND cls.campus_id=t.campus_id
+              AND cls.id=t.class_item_id
+            JOIN academic_catalog sub ON sub.tenant_id=t.tenant_id AND sub.campus_id=t.campus_id
+              AND sub.id=t.subject_id
+            JOIN academic_periods p ON p.tenant_id=t.tenant_id AND p.campus_id=t.campus_id
+              AND p.id=t.period_id AND p.is_active=1
+            WHERE t.tenant_id=@tenant AND t.campus_id=@campus AND t.teacher_subject_id=@subject
+              AND t.is_active=1
+            ORDER BY t.day_of_week,p.starts_at LIMIT 200
+            """,db);
+        Add(cmd,("@tenant",actor.Tenant.ToString("D")),("@campus",campus.ToString("D")),("@subject",actor.Subject));
+        await using var reader=await cmd.ExecuteReaderAsync(ct);
+        while(await reader.ReadAsync(ct))
+            list.Add(new PortalTimetable(reader.GetInt32(0),reader.GetString(1),reader.GetString(2),
+                TimeOnly.FromTimeSpan(reader.GetTimeSpan(3)),TimeOnly.FromTimeSpan(reader.GetTimeSpan(4))));
+        return list;
+    }
     public async Task<IReadOnlyList<PortalLesson>> TeachingLessons(Guid campus,CancellationToken ct)
     {
         var actor=await Actor(ct);

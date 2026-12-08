@@ -63,6 +63,7 @@ public static class ActivityCatalog
         ["teacher"] = new("Teacher activities","/portal/teacher", new ActivityLink[]
         {
             new("load-classes","Load my classes"),
+            new("timetable","View My timetable"),
             new("classes","View Assigned classes"),
             new("roster","View Roster"),
             new("attendance-form","Save attendance"),

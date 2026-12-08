@@ -5,7 +5,7 @@
 <p class="text-secondary">Only classes and subjects assigned to your account are accessible.</p></header><p><a class="ev-module-home" href="/portal/teacher">← All teacher activities</a></p>
 
 @Html.AntiForgeryToken()
-<section class="ev-card p-3 mb-3" ev-activities="load-classes,classes,roster,attendance-form,marks-form,lessons,lesson-form,phase23-assignment-form,p23-load-submissions,phase23-grade-form,p23-load-conversations,p23-load-notifications"><label class="form-label" for="campus">Campus</label><select id="campus" class="form-control" required data-record-choice="campus"></select></section>
+<section class="ev-card p-3 mb-3" ev-activities="load-classes,timetable,classes,roster,attendance-form,marks-form,lessons,lesson-form,phase23-assignment-form,p23-load-submissions,phase23-grade-form,p23-load-conversations,p23-load-notifications"><label class="form-label" for="campus">Campus</label><select id="campus" class="form-control" required data-record-choice="campus"></select></section>
 <section ev-activities="roster,attendance-form" class="ev-card p-3 mb-3"><label for="teacher-class" class="form-label">Assigned class</label><select id="teacher-class" class="form-select" data-record-choice="class"></select></section>
 <section ev-activities="lesson-form" class="ev-card p-3 mb-3"><label for="teaching-context" class="form-label">Teaching assignment</label><select id="teaching-context" class="form-select" data-record-choice="context" required form="lesson-form"></select></section>
 <form id="portal-token">@Html.AntiForgeryToken()</form>
@@ -14,6 +14,7 @@
 <div ev-activities="load-classes" class="input-group">
 <button ev-activities="load-classes" data-ev-action="Load my classes" data-ev-action-key="load-classes" class="btn btn-primary" id="load-classes" type="button">Load my classes</button></div>
 <p class="form-text">Choose your campus to load your assigned teaching records.</p></div>
+<div ev-activities="timetable" class="ev-card p-4 mb-3"><div ev-activities="timetable" data-ev-action="View My timetable" data-ev-action-key="timetable" id="timetable" aria-live="polite"></div></div>
 <div ev-activities="classes,roster,attendance-form,marks-form,lessons,lesson-form" class="row g-3">
 <div ev-activities="classes,roster" class="col-lg-6"><section ev-activities="classes,roster" class="ev-card p-4"><div ev-activities="classes" data-ev-action="View Assigned classes" data-ev-action-key="classes" id="classes" aria-live="polite"></div>
 <div ev-activities="roster" data-ev-action="View Roster" data-ev-action-key="roster" id="roster"></div></section></div>
