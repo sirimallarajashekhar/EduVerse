@@ -472,8 +472,12 @@ public sealed class AdvancedRbacIntegrationTests:IAsyncLifetime
             Assert.Equal(HttpStatusCode.Conflict,duplicate.StatusCode);
         using(var teacherSubmissions=await refreshed.GetAsync(
             $"/api/v1/role-learning/teacher/submissions?campusId={campus:D}"))
-            Assert.Contains(submission.ToString("D"),await teacherSubmissions.Content.ReadAsStringAsync(),
-                StringComparison.OrdinalIgnoreCase);
+        {
+            var text=await teacherSubmissions.Content.ReadAsStringAsync();
+            Assert.Contains(submission.ToString("D"),text,StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("Teacher Test",text);
+            Assert.Contains("English Assignment",text);
+        }
         using(var graded=await refreshed.PostAsJsonAsync("/api/v1/role-learning/teacher/grade",
             new {campusId=campus,submissionId=submission,score=88m,feedback="Well done"}))
             Assert.Equal(HttpStatusCode.OK,graded.StatusCode);
@@ -484,7 +488,9 @@ public sealed class AdvancedRbacIntegrationTests:IAsyncLifetime
             $"/api/v1/role-learning/student/{ownStudent:D}/submissions?campusId={campus:D}"))
         {
             Assert.Equal(HttpStatusCode.OK,mySubmissions.StatusCode);
-            Assert.Contains("Well done",await mySubmissions.Content.ReadAsStringAsync());
+            var mine=await mySubmissions.Content.ReadAsStringAsync();
+            Assert.Contains("Well done",mine);
+            Assert.Contains("English Assignment",mine);
         }
         // The write must be allowed only for the teacher's actual current enrollment class.
         var day=new DateOnly(2026,11,9);
