@@ -226,7 +226,10 @@ public sealed class AdvancedRbacIntegrationTests:IAsyncLifetime
             $"/api/v1/role-learning/conversations/{conversation:D}/messages?campusId={campus:D}"))
         {
             Assert.Equal(HttpStatusCode.OK,parentMessages.StatusCode);
-            Assert.Contains("Please call me",await parentMessages.Content.ReadAsStringAsync());
+            var text=await parentMessages.Content.ReadAsStringAsync();
+            Assert.Contains("Please call me",text);
+            Assert.Contains("RBAC Test User",text);
+            Assert.DoesNotContain(member.ToString("D"),text,StringComparison.OrdinalIgnoreCase);
         }
         using(var reply=await normal.PostAsJsonAsync("/api/v1/role-learning/conversations/reply",
             new {campusId=campus,threadId=conversation,body="Following up"}))

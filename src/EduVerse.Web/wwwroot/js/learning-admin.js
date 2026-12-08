@@ -41,7 +41,7 @@
   }
   async function loadMessages() {
     const rows = v('thread') ? await api('threads/' + v('thread') + '/messages') : [];
-    list('messages', rows, (m) => m.author.slice(0, 8) + ' · ' + m.body);
+    list('messages', rows, (m) => m.author + ': ' + m.body);
   }
   async function progress() {
     $('progress') ? $('progress').textContent = '' : void 0;
