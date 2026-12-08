@@ -17,7 +17,7 @@ public sealed class RolePortalProxyController(IHttpClientFactory clients):Contro
     };
     private static readonly HashSet<string> Teacher = new(StringComparer.Ordinal)
     {
-        "teacher/classes","teacher/lessons"
+        "teacher/classes","teacher/lessons","teacher/timetable"
     };
     private static readonly HashSet<string> StudentSections = new(StringComparer.Ordinal)
     {

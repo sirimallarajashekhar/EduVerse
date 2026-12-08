@@ -20,6 +20,8 @@ public static class RolePortalEndpoints
         group.MapGet("/teacher/classes/{classId:guid}/students",async (Guid classId,Guid campusId,
             RolePortalStore store,CancellationToken ct)=>
             await Read(()=>store.TeachingRoster(campusId,classId,ct)));
+        group.MapGet("/teacher/timetable",async (Guid campusId,RolePortalStore store,CancellationToken ct)=>
+            await Read(()=>store.TeachingTimetable(campusId,ct)));
         group.MapGet("/teacher/lessons",async (Guid campusId,RolePortalStore store,CancellationToken ct)=>
             await Read(()=>store.TeachingLessons(campusId,ct)));
 

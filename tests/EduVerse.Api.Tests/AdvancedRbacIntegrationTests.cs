@@ -408,6 +408,12 @@ public sealed class AdvancedRbacIntegrationTests:IAsyncLifetime
         using(var teacherLessons=await refreshed.GetAsync(
             $"/api/v1/portals/teacher/lessons?campusId={campus:D}"))
             Assert.Equal(HttpStatusCode.OK,teacherLessons.StatusCode);
+        using(var teacherTimetable=await refreshed.GetAsync(
+            $"/api/v1/portals/teacher/timetable?campusId={campus:D}"))
+        {
+            Assert.Equal(HttpStatusCode.OK,teacherTimetable.StatusCode);
+            Assert.Contains("dayOfWeek",await teacherTimetable.Content.ReadAsStringAsync());
+        }
         using(var queue=await administrator.GetAsync($"/api/v1/role-learning/admin/reviews?campusId={campus:D}"))
         {
             Assert.Equal(HttpStatusCode.OK,queue.StatusCode);
