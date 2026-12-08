@@ -97,9 +97,9 @@ public sealed class RolePortalStore(string connectionString,ITenantContext conte
                 reader.GetDecimal(3),reader.GetDecimal(4),reader.GetDecimal(5),reader.GetBoolean(6)));
         return list;
     }
-    public async Task<IReadOnlyList<PortalTimetable>?> Timetable(Guid campus,Guid student,CancellationToken ct)
+    public async Task<IReadOnlyList<PortalTimetable>?> Timetable(Guid campus,Guid student,string relation,CancellationToken ct)
     {
-        await using var db=await OpenOwned(campus,student,"SELF",ct);
+        await using var db=await OpenOwned(campus,student,relation,ct);
         if(db is null)return null;
         var actor=await Actor(ct);var list=new List<PortalTimetable>();
         await using var cmd=new MySqlCommand("""

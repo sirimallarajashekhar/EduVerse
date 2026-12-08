@@ -196,7 +196,7 @@ public sealed class AdvancedRbacIntegrationTests:IAsyncLifetime
             Assert.Contains(student.Id.ToString("D"),await parentList.Content.ReadAsStringAsync(),
                 StringComparison.OrdinalIgnoreCase);
         }
-        foreach(var section in new[]{"attendance","results","notices"})
+        foreach(var section in new[]{"attendance","results","timetable","notices"})
         {
             using var linkedRead=await normal.GetAsync(
                 $"/api/v1/portals/parent/children/{student.Id:D}/{section}?campusId={campus:D}");
