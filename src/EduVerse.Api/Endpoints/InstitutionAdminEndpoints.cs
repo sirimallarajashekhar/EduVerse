@@ -68,6 +68,28 @@ public static class InstitutionAdminEndpoints
         group.MapGet("/subscription",async (InstitutionAdminService service,CancellationToken ct) =>
             await InvokeAsync(() => service.SubscriptionAsync(ct)));
 
+        group.MapGet("/logo",async (InstitutionAdminService service,CancellationToken ct) =>
+        {
+            try
+            {
+                var logo=await service.LogoAsync(ct);
+                return logo is null ? Results.NotFound() : Results.File(logo.Content,logo.ContentType);
+            }
+            catch(UnauthorizedAccessException) { return Results.Forbid(); }
+        });
+
+        group.MapPost("/logo",async (IFormFile file,InstitutionAdminService service,CancellationToken ct) =>
+        {
+            // Refuse an oversized upload before reading it into memory.
+            if(file.Length>LogoImage.MaxBytes) return Validation("The logo must be 512 KB or smaller.");
+            await using var memory=new MemoryStream();
+            await file.CopyToAsync(memory,ct);
+            return await ChangeAsync(() => service.SaveLogoAsync(memory.ToArray(),ct));
+        }).DisableAntiforgery(); // Bearer JWT, not browser cookie. The portal route validates CSRF.
+
+        group.MapDelete("/logo",async (InstitutionAdminService service,CancellationToken ct) =>
+            await ChangeAsync(() => service.RemoveLogoAsync(ct)));
+
         return app;
     }
 

@@ -19,6 +19,8 @@
 | GET/POST | /api/v1/institution-admin/resources/departments | ADMIN |
 | GET/POST | /api/v1/institution-admin/resources/buildings | ADMIN |
 | GET/PUT | /api/v1/institution-admin/settings | ADMIN |
+| GET | /api/v1/institution-admin/logo | Member |
+| POST/DELETE | /api/v1/institution-admin/logo | ADMIN |
 | GET | /api/v1/institution-admin/plans | ADMIN |
 | GET | /api/v1/institution-admin/subscription | ADMIN |
 | GET | /api/v1/institution-admin/feature-access/{featureCode} | Member |
@@ -43,6 +45,14 @@ New tables: `institution_registration_requests`, `institution_profiles`, `instit
 PILOT grants `core` and `academics`. STANDARD additionally grants `ams`, `hrms` and `reports`.
 Subscription `ACTIVE` status and expiration are checked before returning enabled features. Module-specific HRMS/AMS APIs in later phases **must enforce feature access on every request**; merely hiding sidebar navigation does not secure functionality.
 Billing, payment-provider integration, trial expirations and invoicing are not included.
+
+## Institution logo
+
+Migration `023_institution_logo.sql` stores one logo per institution; apply it before deploying this version.
+An administrator uploads or removes it under Institution administration → Upload logo, and every signed-in
+member sees it in the portal, AMS and HRMS menus. Only PNG and JPG are accepted, checked by content,
+up to 512 KB and 2000 × 2000 pixels (SVG is refused because it can carry script). The image is stored as
+uploaded, so any metadata inside it is kept.
 
 ## Security and future hardening
 - The public registration endpoint is rate limited per IP and does not return internal account/tenant data; add CAPTCHA, verified-email challenges and abuse monitoring before broad release.

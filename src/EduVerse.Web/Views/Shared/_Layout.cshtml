@@ -27,8 +27,12 @@
       <div id="ev-nav-backdrop" class="ev-nav-backdrop" hidden></div>
       <aside class="ev-workspace-sidebar" id="ev-sidebar" aria-label="Primary workspace navigation">
         <div class="ev-sidebar-brand">
-          <a href="@landing" class="ev-sidebar-brand-link" aria-label="EduVerse dashboard">
-            <span class="ev-brand-emblem" aria-hidden="true">E</span>
+          <a href="@landing" class="ev-sidebar-brand-link" aria-label="EduVerse dashboard" data-ev-logo-slot>
+            <span class="ev-brand-emblem" aria-hidden="true" data-ev-logo-fallback>E</span>
+            @if(!platformAdmin)
+            {
+              <img data-ev-institution-logo class="ev-institution-logo" alt="Institution logo" hidden />
+            }
             <span>Edu<span class="ev-brand-accent">Verse</span><small>EDUCATION ERP</small></span>
           </a>
           <button type="button" class="ev-sidebar-close" id="ev-nav-close" aria-label="Close navigation">×</button>
@@ -123,6 +127,7 @@
   @if(authenticated)
   {
     <script asp-append-version="true" src="/_content/EduVerse.DesignSystem/js/workspace-shell.js"></script>
+    <script asp-append-version="true" src="/_content/EduVerse.DesignSystem/js/brand-logo.js"></script>
   }
   @if(institutionAdmin && authenticated)
   {

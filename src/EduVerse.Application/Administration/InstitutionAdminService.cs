@@ -136,6 +136,26 @@ public sealed class InstitutionAdminService(
         return await store.DashboardAsync(identity.TenantId, ct);
     }
 
+    /// <summary>Every active member sees the logo; only an administrator changes it.</summary>
+    public async Task<InstitutionLogo?> LogoAsync(CancellationToken ct)
+    {
+        var identity = await MemberAsync(ct);
+        return await store.LogoAsync(identity.TenantId, ct);
+    }
+
+    public async Task SaveLogoAsync(byte[] content, CancellationToken ct)
+    {
+        var identity = await AdminAsync(ct);
+        var logo = new InstitutionLogo(LogoImage.RequireContentType(content), content);
+        await store.SaveLogoAsync(identity.TenantId, logo, identity.SubjectId, ct);
+    }
+
+    public async Task RemoveLogoAsync(CancellationToken ct)
+    {
+        var identity = await AdminAsync(ct);
+        await store.DeleteLogoAsync(identity.TenantId, ct);
+    }
+
     private static void RequireResourceType(string type)
     {
         if (type is not ("departments" or "buildings"))
