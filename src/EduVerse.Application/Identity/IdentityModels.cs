@@ -2,7 +2,10 @@ namespace EduVerse.Application.Identity;
 
 public sealed record AccountRecord(Guid Id, string Email, string DisplayName, string? PasswordHash,
     bool IsActive, int FailedLogins, DateTime? LockedUntilUtc);
-public sealed record MembershipRecord(Guid TenantId, string SubjectId, string RoleCode);
+public sealed record MembershipRecord(Guid TenantId, string SubjectId, string RoleCode, string Code, string Name);
+public sealed record InstitutionOption(string Code, string Name);
+/// <summary>Either a ticket, or the institutions the verified user still has to choose between.</summary>
+public sealed record SignInResult(LoginTicket? Ticket, IReadOnlyList<InstitutionOption> Choices);
 public sealed record LoginTicket(string AccessToken, DateTimeOffset ExpiresUtc,
     string Email, string DisplayName, Guid UserId, Guid TenantId, string RoleCode);
 public sealed record AccountSummary(string Id, string Email, string DisplayName, string RoleCode);

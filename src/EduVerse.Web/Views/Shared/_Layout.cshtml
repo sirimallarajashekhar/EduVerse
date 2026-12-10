@@ -108,8 +108,11 @@
       <a class="ev-public-brand" href="/">EduVerse ERP</a>
       <nav aria-label="Sign in options" class="d-flex flex-wrap gap-2">
         <span id="ev-theme-switch"></span>
-        <a href="/account/login" class="btn btn-outline-secondary btn-sm">Institution login</a>
-        <a href="/platform/login" class="btn btn-primary btn-sm">Super Admin login</a>
+        <a href="/account/login" class="btn btn-primary btn-sm">Sign in</a>
+        @if(!currentPath.StartsWith("/account",StringComparison.OrdinalIgnoreCase))
+        {
+          <a href="/platform/login" class="btn btn-link btn-sm text-secondary">Super Admin login</a>
+        }
       </nav>
     </header>
     <main id="main-content" class="container py-5" tabindex="-1">

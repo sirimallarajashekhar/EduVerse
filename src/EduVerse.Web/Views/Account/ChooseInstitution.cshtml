@@ -1,0 +1,18 @@
+@model EduVerse.Web.Models.ChooseInstitutionPage
+@{ ViewData["Title"] = "Choose institution"; }
+<section class="ev-card p-4 mx-auto" style="max-width:440px">
+  <h1 class="h3 mb-2">Choose an institution</h1>
+  <p class="text-secondary">Your account belongs to more than one. Which do you want to open?</p>
+  <form method="post" asp-controller="Account" asp-action="Login">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="Ticket" value="@Model.Ticket" />
+    <input type="hidden" name="ReturnUrl" value="@Model.ReturnUrl" />
+    @foreach (var institution in Model.Institutions)
+    {
+      <button class="btn btn-outline-primary w-100 mb-2 text-start" type="submit" name="TenantSlug" value="@institution.Code">
+        @institution.Name <span class="small d-block">@institution.Code</span>
+      </button>
+    }
+  </form>
+  <a class="d-block mt-3" href="/account/login">Use a different account</a>
+</section>

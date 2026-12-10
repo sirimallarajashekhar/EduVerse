@@ -30,21 +30,23 @@ public sealed class MySqlIdentityStore(string connectionString) : IIdentityStore
             reader.IsDBNull(6) ? null : reader.GetDateTime(6));
     }
 
-    public async Task<MembershipRecord?> FindMembershipAsync(Guid userId, string tenantSlug, CancellationToken ct)
+    public async Task<IReadOnlyList<MembershipRecord>> ListMembershipsAsync(Guid userId, CancellationToken ct)
     {
         await using var db = Connection();
         await db.OpenAsync(ct);
         await using var cmd = new MySqlCommand("""
-            SELECT t.id,m.subject_id,m.role_code FROM tenant_memberships m
+            SELECT t.id,m.subject_id,m.role_code,t.slug,t.display_name FROM tenant_memberships m
             INNER JOIN tenants t ON t.id=m.tenant_id
-            WHERE t.slug=@slug AND t.is_active=1 AND m.is_active=1 AND m.subject_id=@user
-            LIMIT 1
+            WHERE t.is_active=1 AND m.is_active=1 AND m.subject_id=@user
+            ORDER BY t.display_name,t.slug
             """, db);
-        Add(cmd, ("@slug", tenantSlug), ("@user", userId.ToString("D")));
+        Add(cmd, ("@user", userId.ToString("D")));
+        var memberships = new List<MembershipRecord>();
         await using var reader = await cmd.ExecuteReaderAsync(ct);
-        return await reader.ReadAsync(ct)
-            ? new MembershipRecord(reader.GetGuid(0), reader.GetString(1), reader.GetString(2))
-            : null;
+        while (await reader.ReadAsync(ct))
+            memberships.Add(new MembershipRecord(reader.GetGuid(0), reader.GetString(1), reader.GetString(2),
+                reader.GetString(3), reader.GetString(4)));
+        return memberships;
     }
 
     public async Task<bool> IsSessionValidAsync(Guid sessionId, Guid tenantId, Guid userId, CancellationToken ct)

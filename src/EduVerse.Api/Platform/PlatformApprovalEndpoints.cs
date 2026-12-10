@@ -36,11 +36,20 @@ public static class PlatformApprovalEndpoints
             catch(ArgumentException) { return Results.BadRequest(new { message="Invalid status" }); }
         });
         group.MapPost("/registrations/{id:guid}/approve",async (
-            Guid id,ReviewCommand request,ClaimsPrincipal user,PlatformApprovalStore store,CancellationToken ct) =>
-            await Review(id,user,request,store,true,ct));
+            Guid id,ReviewCommand request,ClaimsPrincipal user,PlatformApprovalStore store,
+            IdentityService identity,ILoggerFactory loggers,CancellationToken ct) =>
+            await Review(id,user,request,store,true,identity,loggers,ct));
         group.MapPost("/registrations/{id:guid}/reject",async (
-            Guid id,ReviewCommand request,ClaimsPrincipal user,PlatformApprovalStore store,CancellationToken ct) =>
-            await Review(id,user,request,store,false,ct));
+            Guid id,ReviewCommand request,ClaimsPrincipal user,PlatformApprovalStore store,
+            IdentityService identity,ILoggerFactory loggers,CancellationToken ct) =>
+            await Review(id,user,request,store,false,identity,loggers,ct));
+        group.MapPost("/registrations/{id:guid}/resend-invitation",async (
+            Guid id,PlatformApprovalStore store,IdentityService identity,ILoggerFactory loggers,CancellationToken ct) =>
+        {
+            var target=await store.InvitationTargetAsync(id,ct);
+            return target is null ? Results.NotFound()
+                : Results.Ok(new InvitationReceipt(await TryInvite(target,identity,loggers,ct)));
+        }).RequireRateLimiting("auth");
         group.MapPost("/logout",async (ClaimsPrincipal user,PlatformApprovalStore store,CancellationToken ct) =>
         {
             if(!Guid.TryParse(user.FindFirst("sub")?.Value,out var uid) ||
@@ -52,18 +61,41 @@ public static class PlatformApprovalEndpoints
     }
 
     private static async Task<IResult> Review(Guid id,ClaimsPrincipal user,ReviewCommand request,
-        PlatformApprovalStore store,bool approve,CancellationToken ct)
+        PlatformApprovalStore store,bool approve,IdentityService identity,ILoggerFactory loggers,
+        CancellationToken ct)
     {
         if(!Guid.TryParse(user.FindFirst("sub")?.Value,out var uid))return Results.Forbid();
         try
         {
             var result=await store.ReviewAsync(id,uid,approve,request.Reason,ct);
-            return result is null ? Results.NotFound():Results.Ok(result);
+            if(result is null)return Results.NotFound();
+            if(!approve)return Results.Ok(result);
+            // The approval is committed by now, so a mail failure is reported, not rolled back.
+            var target=await store.InvitationTargetAsync(id,ct);
+            return Results.Ok(result with
+            {
+                InvitationSent=target is not null && await TryInvite(target,identity,loggers,ct)
+            });
         }
         catch(ArgumentException ex) {return Results.BadRequest(new { message=ex.Message });}
         catch(InvalidOperationException ex) {return Results.Conflict(new { message=ex.Message });}
         catch(MySqlException ex) when(ex.Number==1062)
         {return Results.Conflict(new { message="Institution slug is already assigned." });}
+    }
+
+    private static async Task<bool> TryInvite(InvitationTarget target,IdentityService identity,
+        ILoggerFactory loggers,CancellationToken ct)
+    {
+        try
+        {
+            return await identity.SendInvitationAsync(target.Email,target.InstitutionName,target.InstitutionCode,ct);
+        }
+        catch(Exception ex) when(ex is not OperationCanceledException)
+        {
+            // Delivery errors carry SMTP/configuration detail only, never the token.
+            loggers.CreateLogger("Identity").LogError("Invitation email failed: {Error}",ex.Message);
+            return false;
+        }
     }
 }
 public sealed record PlatformLoginRequest(string Email,string Password);

@@ -7,34 +7,45 @@ namespace EduVerse.Application.Identity;
 public sealed class IdentityService(IIdentityStore store, IPasswordService passwords,
     IAccessTokenIssuer issuer, IPasswordResetMessenger messenger, TimeProvider clock)
 {
-    public async Task<LoginTicket?> LoginAsync(string tenantSlug, string email, string password, CancellationToken ct)
+    public static readonly TimeSpan InvitationLifetime = TimeSpan.FromHours(24);
+    private static readonly SignInResult Refused = new(null, []);
+
+    public async Task<SignInResult> LoginAsync(string? tenantSlug, string email, string password, CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(tenantSlug) || string.IsNullOrWhiteSpace(email) ||
-            string.IsNullOrEmpty(password) || email.Length > 254 || tenantSlug.Length > 80)
-            return null;
+        var slug = tenantSlug?.Trim() ?? string.Empty;
+        if (string.IsNullOrWhiteSpace(email) || string.IsNullOrEmpty(password) ||
+            email.Length > 254 || slug.Length > 80)
+            return Refused;
         var account = await store.FindAccountAsync(email.Trim().ToUpperInvariant(), ct);
-        if (account is null) return null;
+        if (account is null) return Refused;
         var now = clock.GetUtcNow();
         if (!account.IsActive || account.LockedUntilUtc > now.UtcDateTime)
-            return null;
+            return Refused;
         var goodPassword = account.PasswordHash is not null &&
             passwords.Verify(account.PasswordHash, password, out _);
-        var membership = goodPassword
-            ? await store.FindMembershipAsync(account.Id, tenantSlug.Trim(), ct)
-            : null;
-        if (membership is null)
+        // Institution names are only read, and only returned, after the password has been verified.
+        IReadOnlyList<MembershipRecord> memberships = goodPassword
+            ? await store.ListMembershipsAsync(account.Id, ct)
+            : [];
+        if (slug.Length > 0)
+            memberships = memberships.Where(m => m.Code.Equals(slug, StringComparison.OrdinalIgnoreCase)).ToList();
+        if (memberships.Count == 0)
         {
             await store.RegisterFailureAsync(account.Id, ct);
             await store.AuditAsync(null, account.Id, "AUTH_LOGIN_FAILED", ct);
-            return null;
+            return Refused;
         }
+        if (memberships.Count > 1)
+            return new SignInResult(null, memberships.Select(m => new InstitutionOption(m.Code, m.Name)).ToList());
+        var membership = memberships[0];
         await store.RegisterSuccessAsync(account.Id, ct);
         var expires = now.AddMinutes(20);
         var sessionId = Guid.NewGuid();
         await store.CreateSessionAsync(sessionId, membership.TenantId, account.Id, expires.UtcDateTime, ct);
         await store.AuditAsync(membership.TenantId, account.Id, "AUTH_LOGIN", ct);
         var token = issuer.Issue(account.Id, membership.TenantId, sessionId, membership.RoleCode, expires);
-        return new LoginTicket(token, expires, account.Email, account.DisplayName, account.Id, membership.TenantId, membership.RoleCode);
+        return new SignInResult(
+            new LoginTicket(token, expires, account.Email, account.DisplayName, account.Id, membership.TenantId, membership.RoleCode), []);
     }
 
     public async Task LogoutAsync(Guid sessionId, Guid userId, Guid tenantId, CancellationToken ct)
@@ -43,17 +54,30 @@ public sealed class IdentityService(IIdentityStore store, IPasswordService passw
         await store.AuditAsync(tenantId, userId, "AUTH_LOGOUT", ct);
     }
 
-    public async Task RequestResetAsync(string email, CancellationToken ct)
+    public Task RequestResetAsync(string email, CancellationToken ct) =>
+        SendPasswordLinkAsync(email, TimeSpan.FromMinutes(15), "AUTH_RESET_REQUEST",
+            (to, token) => messenger.SendAsync(to, token, ct), ct);
+
+    /// <summary>Emails a new account its "set your password" link. Throws when the email cannot be sent.</summary>
+    /// <returns>False when there is no active account for the address.</returns>
+    public Task<bool> SendInvitationAsync(string email, string? institutionName, string? institutionCode,
+        CancellationToken ct) =>
+        SendPasswordLinkAsync(email, InvitationLifetime, "AUTH_INVITATION_SENT",
+            (to, token) => messenger.SendInvitationAsync(to, token, institutionName, institutionCode, ct), ct);
+
+    private async Task<bool> SendPasswordLinkAsync(string email, TimeSpan lifetime, string auditCode,
+        Func<string, string, Task> send, CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(email) || email.Length > 254) return;
+        if (string.IsNullOrWhiteSpace(email) || email.Length > 254) return false;
         var user = await store.FindAccountAsync(email.Trim().ToUpperInvariant(), ct);
-        if (user is null || !user.IsActive) return;
+        if (user is null || !user.IsActive) return false;
         // Never return the token to the browser or persist it in plaintext.
         var token = Base64Url(RandomNumberGenerator.GetBytes(32));
         await store.SaveResetTokenAsync(user.Id, SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(token)),
-            clock.GetUtcNow().AddMinutes(15).UtcDateTime, ct);
-        await messenger.SendAsync(user.Email, token, ct);
-        await store.AuditAsync(null, user.Id, "AUTH_RESET_REQUEST", ct);
+            clock.GetUtcNow().Add(lifetime).UtcDateTime, ct);
+        await send(user.Email, token);
+        await store.AuditAsync(null, user.Id, auditCode, ct);
+        return true;
     }
 
     public async Task<bool> ConfirmResetAsync(string token, string newPassword, CancellationToken ct)
@@ -99,7 +123,7 @@ public sealed class IdentityService(IIdentityStore store, IPasswordService passw
         await store.CreateUserMembershipAsync(admin.TenantId, email.Trim(), displayName.Trim(), disabledPassword, role, ct);
         await store.AuditAsync(admin.TenantId, Guid.Parse(admin.SubjectId), "IDENTITY_INVITE", ct);
         // The membership is committed by now, so a mail failure must not be reported as a failed invite.
-        try { await RequestResetAsync(email, ct); return true; }
+        try { return await SendInvitationAsync(email, null, null, ct); }
         catch (Exception ex) when (ex is not OperationCanceledException) { return false; }
     }
 
