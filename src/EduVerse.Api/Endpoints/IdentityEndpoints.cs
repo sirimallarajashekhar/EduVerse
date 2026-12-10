@@ -16,9 +16,11 @@ public static class IdentityEndpoints
         group.MapPost("/login", async (LoginRequest request, IdentityService service, CancellationToken ct) =>
         {
             var result = await service.LoginAsync(request.TenantSlug, request.Email, request.Password, ct);
-            return result is null
-                ? Results.Problem(statusCode: 401, title: "Invalid credentials or institution")
-                : Results.Ok(new LoginResponse(result.AccessToken, result.ExpiresUtc, result.DisplayName, result.Email, result.UserId.ToString("D"), result.TenantId, result.RoleCode));
+            if (result.Ticket is { } ticket)
+                return Results.Ok(new LoginResponse(ticket.AccessToken, ticket.ExpiresUtc, ticket.DisplayName, ticket.Email, ticket.UserId.ToString("D"), ticket.TenantId, ticket.RoleCode));
+            return result.Choices.Count > 0
+                ? Results.Json(new InstitutionSelection(result.Choices.Select(x => new InstitutionChoice(x.Code, x.Name)).ToList()), statusCode: 409)
+                : Results.Problem(statusCode: 401, title: "Invalid credentials or institution");
         }).RequireRateLimiting("auth");
 
         group.MapPost("/password-reset/request", async (PasswordResetRequest request,

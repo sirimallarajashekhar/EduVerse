@@ -31,7 +31,17 @@ If no matching identity user exists, provision one through a controlled DBA/admi
 - Operator-only `POST /api/v1/platform-admin/registrations/{id}/approve` with `{"reason":"Verified ..."}` creates tenant, institution profile, main campus, PILOT subscription, ADMIN membership and audit entry **in one InnoDB transaction**. Same registered email maps to an existing active identity account, otherwise an account is created with a random unusable password.
 - Operator-only `POST /api/v1/platform-admin/registrations/{id}/reject` with a review reason rejects without provisioning.
 - A second review of the same request returns HTTP 409. Duplicate tenant slugs also return HTTP 409 and rollback.
-- A newly created ADMIN must use the existing password reset request process to set a credential: `/account/password-reset`. Configure SMTP before provisioning real customers and verify delivery. Notify the administrator through an approved channel; this feature does not automatically dispatch an onboarding invitation.
+- Approval emails the registration contact a one-time "set your password" link (valid 24 hours) with the institution code and sign-in address. The approval stands if the email fails: the console says so, and **Resend invitation** (`POST /api/v1/platform-admin/registrations/{id}/resend-invitation`) on the approved list sends a new link. Users can also request one at `/account/password-reset`.
+- Sign-in needs only email and password. A user who belongs to several institutions is asked to choose one after the password is verified.
+
+## Email settings (API)
+
+| Setting | Purpose |
+| --- | --- |
+| `PasswordReset:Url` | Public address of the portal's `/account/reset` page. HTTPS, except `http://localhost` for local testing. |
+| `PasswordReset:Smtp:From` | Sender address. |
+| `PasswordReset:Smtp:Host`, `:Port` (default 587), `:Username`, `:Password` | Mail server (TLS required). Keep the password in secret storage, never in Git. |
+| `PasswordReset:Smtp:PickupDirectory` | **Local testing only** (requires a localhost `PasswordReset:Url`): writes each message as an `.eml` file in this folder instead of sending it. |
 - Platform operator identity is stored in `platform_operators`; sessions in `platform_sessions`. Operator JWTs use `PLATFORM_SUPER_ADMIN` with an **empty** tenant scope and are revalidated against database session/active operator on every API request. School ADMIN membership does not grant platform privileges. Operator logout revokes the session.
 - Review reasons and operator IDs are recorded in `platform_approval_audit` and `institution_registration_requests`.
 

@@ -2,19 +2,18 @@
 @{ ViewData["Title"] = "Sign in"; }
 <section class="ev-card p-4 mx-auto" style="max-width:440px">
   <h1 class="h3 mb-3">Sign in to EduVerse</h1>
+  @if (TempData["Info"] is string info) { <div class="alert alert-success" role="status">@info</div> }
   <div asp-validation-summary="All" class="text-danger"></div>
   <form method="post" asp-controller="Account" asp-action="Login">
     @Html.AntiForgeryToken()
     <input type="hidden" asp-for="ReturnUrl" />
-    <label asp-for="TenantSlug" class="form-label">Institution code</label>
-    <input asp-for="TenantSlug" class="form-control mb-3" autocomplete="organization" required />
     <label asp-for="Email" class="form-label">Email</label>
     <input asp-for="Email" type="email" class="form-control mb-3" autocomplete="username" required />
     <label asp-for="Password" class="form-label">Password</label>
     <input asp-for="Password" type="password" class="form-control mb-3" autocomplete="current-password" required />
     <button class="btn btn-primary w-100" type="submit">Sign in</button>
   </form>
-  <a class="d-block mt-3" href="/account/password-reset">Forgot password?</a>
-  <hr/><p class="small text-secondary">Manage the entire EduVerse platform?</p>
-  <a class="btn btn-outline-secondary w-100" href="/platform/login">Platform Super Admin sign in</a>
+  <a class="d-block mt-3" href="/account/password-reset">First time here, or forgot your password?</a>
+  <hr/>
+  <p class="small text-secondary mb-0">New school or college? <a href="/register-institution">Register your institution</a>.</p>
 </section>

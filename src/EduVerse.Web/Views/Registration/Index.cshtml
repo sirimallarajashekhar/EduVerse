@@ -7,6 +7,14 @@
   @if(ViewData["Submitted"] is true)
   {
     <div class="alert alert-success" role="status">Registration request submitted for review.</div>
+    <h2 class="h5">What happens next</h2>
+    <ol>
+      <li>The EduVerse team reviews your request.</li>
+      <li>Once approved, we email <strong>@ViewData["Email"]</strong> a link to set your password. It is valid for 24 hours.</li>
+      <li>Sign in with that email and your password.</li>
+    </ol>
+    <p class="small text-secondary">No email after approval? Check your spam folder, or <a href="/account/password-reset">request a new link</a>.</p>
+    <a class="btn btn-outline-primary" href="/account/login">Go to sign in</a>
   }
   else
   {

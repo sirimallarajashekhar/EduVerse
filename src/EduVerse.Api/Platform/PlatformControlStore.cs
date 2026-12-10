@@ -120,8 +120,7 @@ public sealed class PlatformControlStore(string connectionString,IIdentityStore 
         await identities.AuditAsync(request.TenantId,operatorId,"PLATFORM_USER_INVITED",ct);
         try
         {
-            await identityService.RequestResetAsync(email,ct);
-            return new PlatformInviteReceipt(true);
+            return new PlatformInviteReceipt(await identityService.SendInvitationAsync(email,null,null,ct));
         }
         catch(Exception ex) when(ex is not OperationCanceledException)
         {

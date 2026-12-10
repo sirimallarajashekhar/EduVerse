@@ -5,7 +5,7 @@ namespace EduVerse.Application.Identity;
 public interface IIdentityStore
 {
     Task<AccountRecord?> FindAccountAsync(string normalizedEmail, CancellationToken ct);
-    Task<MembershipRecord?> FindMembershipAsync(Guid userId, string tenantSlug, CancellationToken ct);
+    Task<IReadOnlyList<MembershipRecord>> ListMembershipsAsync(Guid userId, CancellationToken ct);
     Task<bool> IsSessionValidAsync(Guid sessionId, Guid tenantId, Guid userId, CancellationToken ct);
     Task CreateSessionAsync(Guid sessionId, Guid tenantId, Guid userId, DateTime expiresUtc, CancellationToken ct);
     Task RevokeSessionAsync(Guid sessionId, Guid userId, CancellationToken ct);
@@ -38,4 +38,6 @@ public interface IAccessTokenIssuer
 public interface IPasswordResetMessenger
 {
     Task SendAsync(string email, string token, CancellationToken ct);
+    Task SendInvitationAsync(string email, string token, string? institutionName, string? institutionCode,
+        CancellationToken ct);
 }

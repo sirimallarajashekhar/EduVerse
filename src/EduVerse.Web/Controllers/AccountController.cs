@@ -1,18 +1,26 @@
 using System.Net.Http.Json;
 using System.Security.Claims;
+using System.Security.Cryptography;
+using System.Text.Json;
 using EduVerse.AuthWeb;
 using EduVerse.Contracts;
 using EduVerse.Web.Models;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Mvc;
 
 namespace EduVerse.Web.Controllers;
 
 /// <summary>Presentation-only authentication adapter. Identity API makes all credential and membership decisions.</summary>
 [Route("account")]
-public sealed class AccountController(IHttpClientFactory clients) : Controller
+public sealed class AccountController(IHttpClientFactory clients, IDataProtectionProvider protection) : Controller
 {
+    private ITimeLimitedDataProtector ChoiceProtector =>
+        protection.CreateProtector("EduVerse.InstitutionChoice").ToTimeLimitedDataProtector();
+
+    private sealed record PendingSignIn(string Email, string Password);
+
     [AllowAnonymous, HttpGet("login")]
     public IActionResult Login(string? returnUrl = null)
     {
@@ -24,10 +32,23 @@ public sealed class AccountController(IHttpClientFactory clients) : Controller
     [AllowAnonymous, HttpPost("login"), ValidateAntiForgeryToken]
     public async Task<IActionResult> Login(LoginForm form, CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(form.TenantSlug) ||
-            string.IsNullOrWhiteSpace(form.Email) || string.IsNullOrWhiteSpace(form.Password))
+        if (!string.IsNullOrEmpty(form.Ticket))
         {
-            ModelState.AddModelError("", "Institution, email and password are required.");
+            try
+            {
+                var pending = JsonSerializer.Deserialize<PendingSignIn>(ChoiceProtector.Unprotect(form.Ticket))!;
+                (form.Email, form.Password) = (pending.Email, pending.Password);
+            }
+            catch (CryptographicException)
+            {
+                ModelState.Clear();
+                ModelState.AddModelError("", "That took too long. Please sign in again.");
+                return View(new LoginForm { ReturnUrl = form.ReturnUrl });
+            }
+        }
+        if (string.IsNullOrWhiteSpace(form.Email) || string.IsNullOrWhiteSpace(form.Password))
+        {
+            ModelState.AddModelError("", "Email and password are required.");
             return View(form);
         }
 
@@ -35,10 +56,22 @@ public sealed class AccountController(IHttpClientFactory clients) : Controller
         {
             using var response = await clients.CreateClient("EduVerseIdentityApi")
                 .PostAsJsonAsync("api/v1/identity/login",
-                    new LoginRequest(form.TenantSlug, form.Email, form.Password), ct);
+                    new LoginRequest(form.TenantSlug ?? string.Empty, form.Email, form.Password), ct);
+            if (response.StatusCode == System.Net.HttpStatusCode.Conflict)
+            {
+                var selection = await response.Content.ReadFromJsonAsync<InstitutionSelection>(cancellationToken: ct);
+                if (selection is null) return StatusCode(502);
+                var ticket = ChoiceProtector.Protect(
+                    JsonSerializer.Serialize(new PendingSignIn(form.Email, form.Password)), TimeSpan.FromMinutes(2));
+                Response.Headers.CacheControl = "no-store";
+                return View("ChooseInstitution",
+                    new ChooseInstitutionPage(selection.Institutions, ticket, form.ReturnUrl));
+            }
             if (!response.IsSuccessStatusCode)
             {
-                ModelState.AddModelError("", "Invalid credentials or institution.");
+                ModelState.AddModelError("", response.StatusCode == System.Net.HttpStatusCode.TooManyRequests
+                    ? "Too many attempts. Wait a minute and try again."
+                    : "Email or password is incorrect.");
                 return View(form);
             }
             var token = await response.Content.ReadFromJsonAsync<LoginResponse>(cancellationToken: ct);
@@ -102,7 +135,7 @@ public sealed class AccountController(IHttpClientFactory clients) : Controller
                 .PostAsJsonAsync("api/v1/identity/password-reset/request", new PasswordResetRequest(form.Email), ct);
         }
         catch (HttpRequestException) { }
-        TempData["Info"] = "If this account exists, a reset email will be sent.";
+        TempData["Info"] = "If this account exists, an email with a password link is on its way. Check your spam folder too.";
         return RedirectToAction(nameof(PasswordReset));
     }
 

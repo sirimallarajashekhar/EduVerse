@@ -30,6 +30,8 @@ public sealed class RegistrationController(IHttpClientFactory clients):Controlle
             if(response.IsSuccessStatusCode)
             {
                 ViewData["Submitted"]=true;
+                ViewData["Email"]=form.Email;
+                ModelState.Clear();
                 return View(new RegistrationForm());
             }
             ModelState.AddModelError("","Registration was not accepted. Check the fields and try again.");

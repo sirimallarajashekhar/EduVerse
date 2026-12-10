@@ -109,14 +109,51 @@ public sealed class PlatformAdminController(IHttpClientFactory clients):Controll
         try
         {
             using var response=await clients.CreateClient("EduVerseIdentityApi").SendAsync(request,ct);
-            TempData[response.IsSuccessStatusCode?"Info":"Error"]=response.IsSuccessStatusCode
-                ? "Registration reviewed successfully."
-                : response.StatusCode==System.Net.HttpStatusCode.Conflict
+            if(!response.IsSuccessStatusCode)
+            {
+                TempData["Error"]=response.StatusCode==System.Net.HttpStatusCode.Conflict
                     ? "Registration is already reviewed or its slug is occupied."
                     : "Review failed; verify operator permissions and registration status.";
+            }
+            else if(actionName=="reject")TempData["Info"]="Registration rejected.";
+            else
+            {
+                var decision=await response.Content.ReadFromJsonAsync<PlatformDecisionView>(cancellationToken:ct);
+                if(decision?.InvitationSent==true)
+                    TempData["Info"]="Approved. The administrator has been emailed a link to set their password.";
+                else
+                {
+                    TempData["Error"]="Approved, but the invitation email could not be sent. "+
+                        "Check the email settings, then use Resend invitation.";
+                    return RedirectToAction(nameof(Registrations),new{status="APPROVED"});
+                }
+            }
         }
         catch(HttpRequestException){TempData["Error"]="Approval API is unavailable.";}
         return RedirectToAction(nameof(Registrations));
+    }
+
+    [Authorize(Roles="PLATFORM_SUPER_ADMIN"),HttpPost("registrations/{id:guid}/resend-invitation")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ResendInvitation(Guid id,CancellationToken ct)
+    {
+        var token=await HttpContext.GetTokenAsync(EduVerseCookieAuth.Scheme,"access_token");
+        using var request=new HttpRequestMessage(HttpMethod.Post,
+            $"api/v1/platform-admin/registrations/{id:D}/resend-invitation");
+        request.Headers.Authorization=new AuthenticationHeaderValue("Bearer",token);
+        try
+        {
+            using var response=await clients.CreateClient("EduVerseIdentityApi").SendAsync(request,ct);
+            var receipt=response.IsSuccessStatusCode
+                ? await response.Content.ReadFromJsonAsync<InvitationReceiptView>(cancellationToken:ct)
+                : null;
+            if(receipt?.InvitationSent==true)TempData["Info"]="Invitation sent. The new link is valid for 24 hours.";
+            else TempData["Error"]=response.StatusCode==System.Net.HttpStatusCode.TooManyRequests
+                ? "Too many attempts. Wait a minute and try again."
+                : "The invitation email could not be sent. Check the email settings.";
+        }
+        catch(HttpRequestException){TempData["Error"]="Approval API is unavailable.";}
+        return RedirectToAction(nameof(Registrations),new{status="APPROVED"});
     }
 
     [Authorize(Roles="PLATFORM_SUPER_ADMIN"),HttpPost("logout"),ValidateAntiForgeryToken]
@@ -138,6 +175,8 @@ public sealed class PlatformLoginForm
 }
 public sealed record PlatformRegistrationView(Guid Id,string Slug,string Name,string Kind,string Email,
     string Status,DateTime CreatedUtc,DateTime? ReviewedUtc,string? Reason,Guid? TenantId);
+public sealed record PlatformDecisionView(Guid RequestId,string Status,Guid? TenantId,bool? InvitationSent);
+public sealed record InvitationReceiptView(bool InvitationSent);
 public sealed record PlatformRegistrationPage(string Status,IReadOnlyList<PlatformRegistrationView> Requests);
 
 public sealed record PlatformRegistrationReview(PlatformRegistrationView Registration,string ActionName);

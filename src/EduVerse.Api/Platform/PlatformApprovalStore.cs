@@ -7,7 +7,9 @@ namespace EduVerse.Api.Platform;
 public sealed record PlatformRegistration(Guid Id, string Slug, string Name, string Kind,
     string Email, string Status, DateTime CreatedUtc, DateTime? ReviewedUtc, string? Reason, Guid? TenantId);
 public sealed record ReviewCommand(string? Reason);
-public sealed record PlatformDecision(Guid RequestId, string Status, Guid? TenantId);
+public sealed record PlatformDecision(Guid RequestId, string Status, Guid? TenantId, bool? InvitationSent = null);
+public sealed record InvitationTarget(string Email, string InstitutionName, string InstitutionCode, Guid TenantId);
+public sealed record InvitationReceipt(bool InvitationSent);
 public sealed record PlatformSession(Guid UserId, string Email, string DisplayName, Guid SessionId, DateTimeOffset ExpiresUtc);
 
 /// <summary>Platform privileges are not tenant roles. All decisions are made by API/MySQL.</summary>
@@ -96,6 +98,22 @@ public sealed class PlatformApprovalStore(string connectionString, IIdentityStor
                 reader.IsDBNull(8)?null:reader.GetString(8),
                 reader.IsDBNull(9)?null:reader.GetGuid(9)));
         return list;
+    }
+
+    /// <summary>The administrator contact of an approved registration whose institution is still active.</summary>
+    public async Task<InvitationTarget?> InvitationTargetAsync(Guid requestId,CancellationToken ct)
+    {
+        await using var db=Open();await db.OpenAsync(ct);
+        await using var cmd=new MySqlCommand("""
+            SELECT r.contact_email,t.display_name,t.slug,t.id
+            FROM institution_registration_requests r JOIN tenants t ON t.id=r.provisioned_tenant_id
+            WHERE r.id=@id AND r.status='APPROVED' AND t.is_active=1
+            """,db);
+        Add(cmd,"@id",requestId.ToString("D"));
+        await using var reader=await cmd.ExecuteReaderAsync(ct);
+        return await reader.ReadAsync(ct)
+            ? new InvitationTarget(reader.GetString(0),reader.GetString(1),reader.GetString(2),reader.GetGuid(3))
+            : null;
     }
 
     public async Task<PlatformDecision?> ReviewAsync(Guid requestId,Guid operatorId,bool approve,string? reason,CancellationToken ct)
