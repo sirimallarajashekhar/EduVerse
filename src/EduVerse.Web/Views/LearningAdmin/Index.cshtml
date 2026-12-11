@@ -56,7 +56,7 @@
 
   <form ev-activities="announcement-form" data-ev-action="Publish announcement" data-ev-action-key="announcement-form" id="announcement-form" class="row g-2">
    <div class="col-sm-7"><label for="announcement-title" class="form-label">Title</label><input id="announcement-title" maxlength="160" class="form-control" required/></div>
-   <div class="col-sm-5"><label for="audience" class="form-label">Audience</label><select id="audience" class="form-select"><option>ALL</option><option>STAFF</option><option>GUARDIANS</option></select></div>
+   <div class="col-sm-5"><label for="audience" class="form-label">Audience</label><select id="audience" class="form-select"><option value="ALL">Everyone</option><option value="STAFF">Staff</option><option value="GUARDIANS">Parents</option></select></div>
    <div class="col-12"><label for="announcement-body" class="form-label">Message</label><textarea id="announcement-body" maxlength="1000" rows="3" class="form-control" required></textarea></div>
    <div class="col-12"><button class="btn btn-primary" type="submit">Publish announcement</button></div>
   </form>
@@ -68,7 +68,7 @@
 <section ev-activities="message-form,messages" class="ev-card p-3 mb-3"><label for="thread" class="form-label">Thread</label><select id="thread" form="message-form" class="form-select" required></select></section>
 <section ev-activities="thread-form,message-form,messages" class="ev-card p-4">
 
- <p class="small text-secondary">Only registered guardian records for the same student and campus can be linked to a thread. External delivery and guardian login are not enabled yet.</p>
+ <p class="small text-secondary">Only registered guardian records for the same student and campus can be linked to a thread. Guardians see replies once their portal account is linked to the student.</p>
  <form ev-activities="thread-form" data-ev-action="Open thread" data-ev-action-key="thread-form" id="thread-form" class="row g-2">
   <div class="col-sm-4"><label for="thread-student" class="form-label">Student</label><select id="thread-student" class="form-select" required></select></div>
   <div class="col-sm-4"><label for="guardian" class="form-label">Guardian</label><select id="guardian" class="form-select" required></select></div>

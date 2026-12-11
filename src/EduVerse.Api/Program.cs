@@ -18,6 +18,7 @@ using EduVerse.Application.Administration;
 using EduVerse.Api.Observability;
 using EduVerse.Application.Operations;
 using EduVerse.Infrastructure.Background;
+using EduVerse.Infrastructure.Messaging;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using System.Text;
@@ -45,6 +46,14 @@ builder.Services.AddExceptionHandler<ApiExceptionHandler>();
 builder.Services.AddHealthChecks().AddCheck<MySqlReadinessCheck>(
     "mysql-schema", tags: ["ready"]);
 builder.Services.AddHostedService<MySqlOutboxWorker>();
+builder.Services.AddSingleton<IMessageChannel,SmtpEmailSender>();
+builder.Services.AddSingleton<MessageDispatcher>();
+builder.Services.AddHostedService<MessageWorker>();
+builder.Services.AddScoped<MessagingStore>(p=>new MessagingStore(
+    p.GetRequiredService<IConfiguration>().GetConnectionString("EduVerse")
+        ?? throw new InvalidOperationException("ConnectionStrings:EduVerse is required."),
+    p.GetRequiredService<ITenantContext>(),p.GetRequiredService<IIdentityStore>(),
+    p.GetRequiredService<MessageDispatcher>()));
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddRateLimiter(options =>
@@ -189,6 +198,10 @@ builder.Services.AddScoped<RoleLearningWorkflowStore>(p=>new RoleLearningWorkflo
         ?? throw new InvalidOperationException("ConnectionStrings:EduVerse is required."),
     p.GetRequiredService<ITenantContext>(),p.GetRequiredService<IIdentityStore>(),
     p.GetRequiredService<TenantReadAuthorizer>()));
+builder.Services.AddScoped<NotificationInboxStore>(p=>new NotificationInboxStore(
+    p.GetRequiredService<IConfiguration>().GetConnectionString("EduVerse")
+        ?? throw new InvalidOperationException("ConnectionStrings:EduVerse is required."),
+    p.GetRequiredService<ITenantContext>()));
 builder.Services.AddScoped<ActivityLookupStore>(p=>new ActivityLookupStore(
     p.GetRequiredService<IConfiguration>().GetConnectionString("EduVerse")??throw new InvalidOperationException("Database connection required."),
     p.GetRequiredService<ITenantContext>(),p.GetRequiredService<IIdentityStore>(),p.GetRequiredService<EduVerse.Application.Administration.IInstitutionAdminStore>(),p.GetRequiredService<TenantReadAuthorizer>()));
@@ -259,6 +272,8 @@ app.MapGet("/api/v1/activity-lookups/{resource}",async (string resource,Guid? ca
     catch(ArgumentException ex){return Results.BadRequest(new {message=ex.Message});}
 }).RequireAuthorization();
 app.MapRoleLearningWorkflowEndpoints();
+app.MapNotificationEndpoints();
+app.MapMessagingEndpoints();
 app.MapInstitutionEndpoints();
 app.MapInstitutionAdminEndpoints();
 app.MapPlatformApprovalEndpoints();

@@ -38,6 +38,8 @@ All routes below are under `/api/v1/learning` (and the BFF mirrors them under `/
 - Announcements are campus-scoped with audience labels `ALL`, `STAFF` and `GUARDIANS`. A notification row is transactionally inserted into **in-app** inboxes of active institutional account members according to the selected audience. For `GUARDIANS`, the current implementation creates an administrator-facing record only, because guardians lack authenticated EduVerse accounts. **Do not claim parent delivery.**
 - Parent–teacher threads are administrator-mediated and require a guardian record linked to the specified student in the same campus. Messages carry the signed-in administrator's ID. Guardian login and teacher responses are future Phase 16+ identity/workflow work.
 - `DELIVERED` means the item was saved in a staff user's in-app inbox, not that a person opened or saw it. `READ` is explicitly recorded through a scoped read-receipt request; no email, SMS, WhatsApp or mobile push is sent.
+- Every institution workspace shows a bell with the signed-in account's unread count across campuses (`GET /api/v1/notifications`, `POST /api/v1/notifications/{id}/read`, `POST /api/v1/notifications/read-all`, mirrored under `/bff/notifications`). It refreshes each minute while the page is visible.
+- A new parent–teacher message notifies the others who may read the conversation: the linked parent whose email matches the guardian record, teachers timetabled for the student's class, and administrators who have written in it. The author is never notified.
 - Inbox access is scoped to the signed-in account; cross-campus/cross-tenant IDs cannot retrieve or mark another account's message.
 - In this initial version, attachments, outbound channels, subscription opt-outs, scheduled publishing, direct parent messaging, class-scoped announcements, retention/erasure controls and moderation are deferred.
 
@@ -47,3 +49,29 @@ All routes below are under `/api/v1/learning` (and the BFF mirrors them under `/
 - CI applies schema 001–013, restores, builds, runs all tests and publishes API, Portal, AMS and HRMS independently.
 
 Before production with children’s records and communications: add explicit parent/guardian consent, teacher-specific RBAC, child privacy policies, retention, audit logs, content filtering, rate limits and secure malware-scanned uploads.
+
+## Announcement audiences
+
+Membership roles are only `ADMIN` and `MEMBER`, so audiences are resolved from links. Administrators receive every announcement.
+
+| Audience | Also receives it |
+|---|---|
+| `ALL` | Every active member of the institution |
+| `STAFF` | Members with an employee record (not exited) or a teaching assignment in that campus, or a custom role |
+| `GUARDIANS` | Members linked as `PARENT` to an active student of that campus |
+
+## Email copies of notifications
+
+Apply `database/migrations/024_messaging.sql` before deploying this version. It also converts stored notification times to UTC.
+
+Email is off for each institution until an administrator turns it on at **Email alerts** (`/admin/messaging`), which also lists recent messages and their result. Only notifications created after that are emailed. Each person can opt out from the notification bell. Announcements are emailed in full; conversation messages are only announced.
+
+| Setting | Meaning |
+|---|---|
+| `Messaging:WorkerEnabled` | `true` runs the background sender. Default off. |
+| `Messaging:Mode` | `Live` sends. Anything else (the default) records messages as `TEST` and sends nothing. |
+| `PasswordReset:Smtp:*` | The mail server, shared with password links. See `PLATFORM_APPROVAL.md`. |
+
+A failed send is retried, up to five attempts, then marked `FAILED`. Delivery is at least once. Mail providers limit daily volume, so check yours before emailing a whole institution.
+
+SMS and WhatsApp are not implemented. A gateway is added by implementing `IMessageChannel`; it also needs recipient phone numbers, consent and approved templates.

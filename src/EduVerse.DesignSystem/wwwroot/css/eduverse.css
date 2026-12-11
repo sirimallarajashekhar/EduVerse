@@ -302,3 +302,36 @@ h2.h5,.ev-section-heading { font-size:1rem; }
 .ev-institution-logo { width:42px; height:42px; object-fit:contain; background:#fff; border-radius:11px; padding:3px; }
 .ev-logo-preview { width:128px; height:128px; object-fit:contain; background:#fff; border:1px solid rgba(0,0,0,.12); border-radius:12px; padding:8px; }
 .ev-institution-logo[hidden], .ev-logo-preview[hidden], .ev-app-shell .ev-brand-emblem[hidden] { display:none; }
+
+/* Notification bell */
+.ev-notify { position:relative; }
+.ev-notify-button { position:relative; display:inline-flex; align-items:center; justify-content:center; width:2.25rem; height:2.25rem; background:white; border:1px solid var(--t-input); border-radius:.5rem; color:var(--t-ink3); }
+.ev-notify-button:hover { background:var(--t-hover-bg); }
+.ev-notify-count { position:absolute; top:-.4rem; right:-.4rem; min-width:1.15rem; padding:0 .3rem; border-radius:999px; background:#b42318; color:white; font-size:.65rem; font-weight:700; line-height:1.15rem; }
+.ev-notify-count[hidden] { display:none; }
+.ev-notify-panel { position:absolute; right:0; top:calc(100% + .5rem); z-index:1050; width:22rem; max-height:min(28rem,70vh); overflow-y:auto; background:white; border:1px solid var(--t-line); border-radius:.75rem; box-shadow:0 12px 32px rgba(0,0,0,.16); text-align:left; }
+.ev-notify-panel header { display:flex; justify-content:space-between; align-items:center; gap:.5rem; padding:.7rem .9rem; border-bottom:1px solid var(--t-line); font-size:.85rem; }
+.ev-notify-all { background:none; border:0; padding:0; color:var(--t-primary-dark); font-size:.75rem; }
+.ev-notify-empty { margin:0; padding:1rem .9rem; font-size:.8rem; color:var(--t-muted); }
+.ev-notify-empty[hidden] { display:none; }
+.ev-notify-list { list-style:none; margin:0; padding:0; }
+.ev-notify-email { display:flex; align-items:center; gap:.45rem; margin:0; padding:.6rem .9rem; font-size:.75rem; color:var(--t-muted); }
+.ev-notify-email[hidden] { display:none; }
+.ev-notify-item { display:flex; flex-direction:column; gap:.15rem; width:100%; padding:.65rem .9rem; background:white; border:0; border-bottom:1px solid var(--t-line); text-align:left; font-size:.78rem; color:var(--t-body); overflow-wrap:anywhere; }
+.ev-notify-item span { display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
+.ev-notify-item small { color:var(--t-muted); font-size:.68rem; }
+.ev-notify-item.is-unread { background:var(--t-tint); box-shadow:inset 3px 0 0 var(--t-primary); }
+@media (max-width:600px) {
+  .ev-notify-panel { position:fixed; left:.75rem; right:.75rem; top:4rem; width:auto; }
+}
+/* Make room for the bell on phones: the avatar is decorative and the theme list can be narrower. */
+@media (max-width:600px) {
+  .ev-app-shell .ev-user-avatar { display:none; }
+  .ev-app-shell .ev-topbar-actions { gap:.35rem; }
+  #ev-theme-switch select { max-width:6.5rem; }
+}
+@media (max-width:480px) {
+  .ev-app-shell .ev-workspace-topbar { flex-wrap:wrap; height:auto; row-gap:.5rem; padding-top:.5rem; padding-bottom:.5rem; }
+  .ev-app-shell .ev-topbar-actions { margin-left:auto; }
+  .ev-notify-panel { top:7.5rem; }
+}

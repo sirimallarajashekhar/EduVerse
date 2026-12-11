@@ -69,6 +69,7 @@
             <div class="ev-nav-label">ADMINISTRATION</div>
             <a href="/admin/rbac" class="ev-nav-item"><span class="ev-nav-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m20 0v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/><circle cx="9" cy="7" r="4"/></svg></span><span>Roles &amp; permissions</span></a>
             <a href="/portal/learning-review" class="ev-nav-item"><span class="ev-nav-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide" aria-hidden="true"><path d="m9 12 2 2 4-4"/><path d="M20 13c0 5-8 9-8 9s-8-4-8-9V5l8-3 8 3z"/></svg></span><span>Learning approvals</span></a>
+            <a href="/admin/messaging" class="ev-nav-item" aria-current="@(currentPath.StartsWith("/admin/messaging",StringComparison.OrdinalIgnoreCase) ? "page" : null)"><span class="ev-nav-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg></span><span>Email alerts</span></a>
           }
           else
           {
@@ -90,6 +91,10 @@
             </div>
           </div>
           <div class="ev-topbar-actions">
+            @if(!platformAdmin)
+            {
+              <partial name="_NotificationBell" />
+            }
             <span id="ev-theme-switch"></span>
             <span class="ev-role-chip">@roleLabel</span>
             <span class="ev-user-avatar" aria-hidden="true">@(string.IsNullOrEmpty(User.Identity?.Name) ? "U" : User.Identity!.Name![0].ToString().ToUpperInvariant())</span>
@@ -128,6 +133,7 @@
   {
     <script asp-append-version="true" src="/_content/EduVerse.DesignSystem/js/workspace-shell.js"></script>
     <script asp-append-version="true" src="/_content/EduVerse.DesignSystem/js/brand-logo.js"></script>
+    <script asp-append-version="true" src="/_content/EduVerse.DesignSystem/js/notifications.js"></script>
   }
   @if(institutionAdmin && authenticated)
   {
