@@ -1,15 +1,11 @@
-using System.Net;
-using System.Net.Mail;
 using EduVerse.Application.Identity;
+using EduVerse.Infrastructure.Messaging;
 
 namespace EduVerse.Api.Security;
 
 /// <summary>Sends password links through configured SMTP. Never places reset secrets in logs or API responses.</summary>
 public sealed class SmtpPasswordResetMessenger(IConfiguration config) : IPasswordResetMessenger
 {
-    // Shorter than the portal's API timeout, so a slow mail server is reported as "not sent".
-    private static readonly TimeSpan SendTimeout = TimeSpan.FromSeconds(6);
-
     public Task SendAsync(string email, string token, CancellationToken ct)
     {
         var link = PasswordLink(token);
@@ -44,38 +40,6 @@ public sealed class SmtpPasswordResetMessenger(IConfiguration config) : IPasswor
         return (uri, baseUrl.TrimEnd('/') + "?token=" + Uri.EscapeDataString(token));
     }
 
-    private async Task DeliverAsync(string email, string subject, string body, CancellationToken ct)
-    {
-        var from = config["PasswordReset:Smtp:From"]
-            ?? throw new InvalidOperationException("PasswordReset:Smtp:From is not configured.");
-        using var message = new MailMessage(from, email) { Subject = subject, Body = body };
-        using var smtp = new SmtpClient();
-
-        // Local testing without a mail server: write .eml files to a folder instead of sending.
-        var pickup = config["PasswordReset:Smtp:PickupDirectory"];
-        if (!string.IsNullOrWhiteSpace(pickup))
-        {
-            if (!new Uri(config["PasswordReset:Url"]!).IsLoopback)
-                throw new InvalidOperationException("PasswordReset:Smtp:PickupDirectory is for local testing only.");
-            smtp.DeliveryMethod = SmtpDeliveryMethod.SpecifiedPickupDirectory;
-            smtp.PickupDirectoryLocation = pickup;
-        }
-        else
-        {
-            smtp.Host = config["PasswordReset:Smtp:Host"]
-                ?? throw new InvalidOperationException("PasswordReset:Smtp:Host is not configured.");
-            smtp.Port = int.TryParse(config["PasswordReset:Smtp:Port"], out var port) ? port : 587;
-            smtp.EnableSsl = true;
-            smtp.Credentials = new NetworkCredential(
-                config["PasswordReset:Smtp:Username"], config["PasswordReset:Smtp:Password"]);
-        }
-
-        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        timeout.CancelAfter(SendTimeout);
-        try { await smtp.SendMailAsync(message, timeout.Token); }
-        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
-        {
-            throw new TimeoutException("The mail server did not respond in time.");
-        }
-    }
+    private Task DeliverAsync(string email, string subject, string body, CancellationToken ct) =>
+        new SmtpEmailSender(config).SendAsync(new OutboundMessage(email, subject, body), ct);
 }

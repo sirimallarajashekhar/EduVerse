@@ -49,3 +49,29 @@ All routes below are under `/api/v1/learning` (and the BFF mirrors them under `/
 - CI applies schema 001–013, restores, builds, runs all tests and publishes API, Portal, AMS and HRMS independently.
 
 Before production with children’s records and communications: add explicit parent/guardian consent, teacher-specific RBAC, child privacy policies, retention, audit logs, content filtering, rate limits and secure malware-scanned uploads.
+
+## Announcement audiences
+
+Membership roles are only `ADMIN` and `MEMBER`, so audiences are resolved from links. Administrators receive every announcement.
+
+| Audience | Also receives it |
+|---|---|
+| `ALL` | Every active member of the institution |
+| `STAFF` | Members with an employee record (not exited) or a teaching assignment in that campus, or a custom role |
+| `GUARDIANS` | Members linked as `PARENT` to an active student of that campus |
+
+## Email copies of notifications
+
+Apply `database/migrations/024_messaging.sql` before deploying this version. It also converts stored notification times to UTC.
+
+Email is off for each institution until an administrator turns it on at **Email alerts** (`/admin/messaging`), which also lists recent messages and their result. Only notifications created after that are emailed. Each person can opt out from the notification bell. Announcements are emailed in full; conversation messages are only announced.
+
+| Setting | Meaning |
+|---|---|
+| `Messaging:WorkerEnabled` | `true` runs the background sender. Default off. |
+| `Messaging:Mode` | `Live` sends. Anything else (the default) records messages as `TEST` and sends nothing. |
+| `PasswordReset:Smtp:*` | The mail server, shared with password links. See `PLATFORM_APPROVAL.md`. |
+
+A failed send is retried, up to five attempts, then marked `FAILED`. Delivery is at least once. Mail providers limit daily volume, so check yours before emailing a whole institution.
+
+SMS and WhatsApp are not implemented. A gateway is added by implementing `IMessageChannel`; it also needs recipient phone numbers, consent and approved templates.

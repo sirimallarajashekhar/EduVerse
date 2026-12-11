@@ -8,6 +8,7 @@
   const all = root.querySelector('.ev-notify-all');
   const empty = root.querySelector('.ev-notify-empty');
   const list = root.querySelector('.ev-notify-list');
+  const email = root.querySelector('.ev-notify-email');
   const url = '/bff/notifications';
   let token = '';
   let timer = 0;
@@ -25,6 +26,8 @@
     badge.textContent = unread > 99 ? '99+' : String(unread);
     toggle.setAttribute('aria-label', unread ? 'Notifications, ' + unread + ' unread' : 'Notifications');
     all.hidden = unread === 0;
+    email.hidden = typeof inbox.emailCopies !== 'boolean';
+    email.querySelector('input').checked = inbox.emailCopies === true;
     empty.hidden = inbox.items.length > 0;
     empty.textContent = 'No notifications.';
     list.replaceChildren(...inbox.items.map((item) => {
@@ -66,9 +69,11 @@
     }
   }
 
-  async function mark(path) {
+  async function mark(path, body) {
     try {
-      const response = await fetch(url + '/' + path, { method: 'POST', headers: { RequestVerificationToken: token } });
+      const headers = { RequestVerificationToken: token };
+      if (body) headers['Content-Type'] = 'application/json';
+      const response = await fetch(url + '/' + path, { method: 'POST', headers, body: body && JSON.stringify(body) });
       if (!response.ok) { fail('Could not update notifications.'); return; }
     } catch {
       fail('Could not update notifications.');
@@ -85,6 +90,7 @@
 
   toggle.addEventListener('click', () => setOpen(panel.hidden));
   all.addEventListener('click', () => mark('read-all'));
+  email.querySelector('input').addEventListener('change', (event) => mark('email', { enabled: event.target.checked }));
   // composedPath still includes the panel when a click re-renders the list under the pointer.
   document.addEventListener('click', (event) => {
     if (!panel.hidden && !event.composedPath().includes(root)) setOpen(false);

@@ -315,6 +315,8 @@ h2.h5,.ev-section-heading { font-size:1rem; }
 .ev-notify-empty { margin:0; padding:1rem .9rem; font-size:.8rem; color:var(--t-muted); }
 .ev-notify-empty[hidden] { display:none; }
 .ev-notify-list { list-style:none; margin:0; padding:0; }
+.ev-notify-email { display:flex; align-items:center; gap:.45rem; margin:0; padding:.6rem .9rem; font-size:.75rem; color:var(--t-muted); }
+.ev-notify-email[hidden] { display:none; }
 .ev-notify-item { display:flex; flex-direction:column; gap:.15rem; width:100%; padding:.65rem .9rem; background:white; border:0; border-bottom:1px solid var(--t-line); text-align:left; font-size:.78rem; color:var(--t-body); overflow-wrap:anywhere; }
 .ev-notify-item span { display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
 .ev-notify-item small { color:var(--t-muted); font-size:.68rem; }

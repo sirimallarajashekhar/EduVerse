@@ -1,4 +1,5 @@
 using System.Net.Http.Headers;
+using System.Text.Json;
 using EduVerse.AuthWeb;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication;
@@ -32,11 +33,16 @@ public sealed class NotificationController(IHttpClientFactory clients,IAntiforge
     [HttpPost("read-all")]
     public Task<IActionResult> ReadAll(CancellationToken ct)=>Forward(HttpMethod.Post,Target+"/read-all",ct);
 
-    private async Task<IActionResult> Forward(HttpMethod method,string path,CancellationToken ct)
+    [HttpPost("email")]
+    public Task<IActionResult> Email([FromBody]JsonElement choice,CancellationToken ct)=>
+        Forward(HttpMethod.Post,Target+"/email",ct,choice);
+
+    private async Task<IActionResult> Forward(HttpMethod method,string path,CancellationToken ct,JsonElement? body=null)
     {
         var token=await HttpContext.GetTokenAsync(EduVerseCookieAuth.Scheme,"access_token");
         if(string.IsNullOrWhiteSpace(token))return Unauthorized();
         using var request=new HttpRequestMessage(method,path);
+        if(body is JsonElement json)request.Content=JsonContent.Create(json);
         request.Headers.Authorization=new AuthenticationHeaderValue("Bearer",token);
         try
         {

@@ -16,15 +16,24 @@ public sealed partial class MySqlLearningStore
    VALUES(@id,@t,@c,@title,@body,@audience)
    """,ct,("@id",Id(id)),("@t",Id(tenant)),("@c",Id(r.CampusId)),
    ("@title",r.Title),("@body",r.Body),("@audience",r.Audience));
-  // Delivery here means stored in the in-app inbox; no claim of external sending.
-  // GUARDIANS is a staff-facing announcement until guardians have authenticated accounts.
+  // Writes the in-app inbox. Email copies are queued from it by MessageDispatcher.
   await Exec(db,tx,"""
-   INSERT INTO learning_notifications(id,tenant_id,campus_id,recipient_subject,source_id,title,body)
-   SELECT UUID(),@t,@c,m.subject_id,@source,@title,LEFT(@body,1000)
+   INSERT INTO learning_notifications(id,tenant_id,campus_id,recipient_subject,source_id,title,body,delivered_utc)
+   SELECT UUID(),@t,@c,m.subject_id,@source,@title,LEFT(@body,1000),UTC_TIMESTAMP(6)
    FROM tenant_memberships m JOIN identity_users u ON u.id=m.subject_id AND u.is_active=1
    WHERE m.tenant_id=@t AND m.is_active=1
-    AND (@audience='ALL' OR @audience='STAFF' AND m.role_code IN ('ADMIN','TEACHER','STAFF')
-         OR @audience='GUARDIANS' AND m.role_code='ADMIN')
+    AND (@audience='ALL' OR m.role_code='ADMIN'
+     -- Membership roles are only ADMIN and MEMBER, so staff and parents are found by what they are linked to.
+     OR @audience='STAFF' AND (
+          EXISTS(SELECT 1 FROM hr_employees e WHERE e.tenant_id=m.tenant_id AND e.campus_id=@c
+                 AND e.user_subject_id=m.subject_id AND e.status<>'EXITED')
+          OR EXISTS(SELECT 1 FROM academic_faculty_assignments f WHERE f.tenant_id=m.tenant_id AND f.campus_id=@c
+                 AND f.faculty_subject_id=m.subject_id)
+          OR EXISTS(SELECT 1 FROM rbac_user_roles r WHERE r.tenant_id=m.tenant_id AND r.subject_id=m.subject_id))
+     OR @audience='GUARDIANS' AND EXISTS(SELECT 1 FROM student_portal_links l
+          JOIN students s ON s.tenant_id=l.tenant_id AND s.campus_id=l.campus_id AND s.id=l.student_id AND s.status='ACTIVE'
+          WHERE l.tenant_id=m.tenant_id AND l.campus_id=@c AND l.subject_id=m.subject_id
+            AND l.relationship_code='PARENT'))
    """,ct,("@t",Id(tenant)),("@c",Id(r.CampusId)),("@source",Id(id)),
    ("@title",r.Title),("@body",r.Body),("@audience",r.Audience));
   await tx.CommitAsync(ct);
