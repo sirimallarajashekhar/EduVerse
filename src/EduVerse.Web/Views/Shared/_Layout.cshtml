@@ -90,6 +90,10 @@
             </div>
           </div>
           <div class="ev-topbar-actions">
+            @if(!platformAdmin)
+            {
+              <partial name="_NotificationBell" />
+            }
             <span id="ev-theme-switch"></span>
             <span class="ev-role-chip">@roleLabel</span>
             <span class="ev-user-avatar" aria-hidden="true">@(string.IsNullOrEmpty(User.Identity?.Name) ? "U" : User.Identity!.Name![0].ToString().ToUpperInvariant())</span>
@@ -128,6 +132,7 @@
   {
     <script asp-append-version="true" src="/_content/EduVerse.DesignSystem/js/workspace-shell.js"></script>
     <script asp-append-version="true" src="/_content/EduVerse.DesignSystem/js/brand-logo.js"></script>
+    <script asp-append-version="true" src="/_content/EduVerse.DesignSystem/js/notifications.js"></script>
   }
   @if(institutionAdmin && authenticated)
   {

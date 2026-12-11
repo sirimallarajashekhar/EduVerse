@@ -44,6 +44,10 @@
         @if (User.Identity?.IsAuthenticated == true)
         {
           <div class="d-flex align-items-center gap-3">
+            @if (!User.IsInRole("PLATFORM_SUPER_ADMIN"))
+            {
+              <partial name="_NotificationBell" />
+            }
             <span id="ev-theme-switch"></span>
             <span class="small text-secondary">@User.Identity.Name</span>
             <form method="post" action="@(User.IsInRole("PLATFORM_SUPER_ADMIN") ? "/platform/logout" : "/account/logout")" class="mb-0">
@@ -62,6 +66,7 @@
   </div>
   <script asp-append-version="true" src="/_content/EduVerse.DesignSystem/js/navigation.js" defer></script>
   <script asp-append-version="true" src="/_content/EduVerse.DesignSystem/js/brand-logo.js" defer></script>
+  <script asp-append-version="true" src="/_content/EduVerse.DesignSystem/js/notifications.js" defer></script>
   <script asp-append-version="true" src="/_content/EduVerse.DesignSystem/js/tenant-navigation.js" defer></script>
   @await RenderSectionAsync("Scripts", required: false)
 
