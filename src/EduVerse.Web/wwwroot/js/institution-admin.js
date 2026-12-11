@@ -70,6 +70,29 @@
       await refresh();message('Setting saved.');
     } catch (error) {message(error.message);}
   });
+  async function changeLogo(method, body) {
+    const response = await fetch('/bff/institution-logo', {
+      method, headers: { 'RequestVerificationToken': token() }, ...(body ? { body } : {})
+    });
+    if (!response.ok) {
+      const problem = await response.json().catch(() => null);
+      throw new Error(problem?.errors?.institution?.[0] || 'Request rejected (' + response.status + ')');
+    }
+    document.dispatchEvent(new CustomEvent('ev-logo-changed'));
+  }
+  el('logo-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const file = el('logo-file')?.files?.[0];
+    if (!file || file.size > 524288) {message('Choose a PNG or JPG image of 512 KB or smaller.');return;}
+    const form = new FormData();form.append('file', file);
+    message('Uploading logo…');
+    try {await changeLogo('POST', form);el('logo-form').reset();message('Logo saved.');}
+    catch (error) {message(error.message);}
+  });
+  el('logo-remove')?.addEventListener('click', async () => {
+    try {await changeLogo('DELETE');message('Logo removed.');}
+    catch (error) {message(error.message);}
+  });
   el('campus-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     try {

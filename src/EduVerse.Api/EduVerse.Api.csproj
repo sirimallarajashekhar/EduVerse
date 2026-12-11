@@ -2,6 +2,8 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.14" />
+    <!-- Pinned: the 10.0.2 pulled in by JwtBearer has advisory GHSA-jhxf-6qff-p2jg. -->
+    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
     <ProjectReference Include="../EduVerse.Contracts/EduVerse.Contracts.csproj" />
     <ProjectReference Include="../EduVerse.Application/EduVerse.Application.csproj" />
     <ProjectReference Include="../EduVerse.Infrastructure/EduVerse.Infrastructure.csproj" />

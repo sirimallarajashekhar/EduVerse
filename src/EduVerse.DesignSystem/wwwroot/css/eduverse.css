@@ -298,3 +298,7 @@ h2.h5,.ev-section-heading { font-size:1rem; }
 
 .ev-theme-switch { display:inline-flex; align-items:center; }
 .ev-theme-switch .form-select { width:auto; min-height:32px; padding-top:.2rem; padding-bottom:.2rem; font-size:.78rem; }
+/* Institution logo: a white tile keeps dark artwork readable on the sidebar. */
+.ev-institution-logo { width:42px; height:42px; object-fit:contain; background:#fff; border-radius:11px; padding:3px; }
+.ev-logo-preview { width:128px; height:128px; object-fit:contain; background:#fff; border:1px solid rgba(0,0,0,.12); border-radius:12px; padding:8px; }
+.ev-institution-logo[hidden], .ev-logo-preview[hidden], .ev-app-shell .ev-brand-emblem[hidden] { display:none; }

@@ -17,6 +17,9 @@ public interface IInstitutionAdminStore
     Task<IReadOnlyList<SubscriptionPlan>> PlansAsync(CancellationToken ct);
     Task<SubscriptionStatus> SubscriptionAsync(Guid tenantId, CancellationToken ct);
     Task<InstitutionDashboard> DashboardAsync(Guid tenantId, CancellationToken ct);
+    Task<InstitutionLogo?> LogoAsync(Guid tenantId, CancellationToken ct);
+    Task SaveLogoAsync(Guid tenantId, InstitutionLogo logo, string subjectId, CancellationToken ct);
+    Task DeleteLogoAsync(Guid tenantId, CancellationToken ct);
 }
 
 public sealed class InvalidCampusScopeException : Exception

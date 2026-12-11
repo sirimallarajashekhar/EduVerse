@@ -77,6 +77,9 @@ public sealed class InstitutionAdminServiceTests
             Task.FromResult<IReadOnlyList<SubscriptionPlan>>(Array.Empty<SubscriptionPlan>());
         public Task<SubscriptionStatus> SubscriptionAsync(Guid id,CancellationToken ct)=>
             Task.FromResult(new SubscriptionStatus(null,"UNASSIGNED",null,Array.Empty<string>()));
+        public Task<InstitutionLogo?> LogoAsync(Guid id,CancellationToken ct)=>Task.FromResult<InstitutionLogo?>(null);
+        public Task SaveLogoAsync(Guid id,InstitutionLogo logo,string subject,CancellationToken ct)=>Task.CompletedTask;
+        public Task DeleteLogoAsync(Guid id,CancellationToken ct)=>Task.CompletedTask;
         public Task<InstitutionDashboard> DashboardAsync(Guid id,CancellationToken ct)=>
             Task.FromResult(new InstitutionDashboard(id,"Demo School","School","DRAFT",0,0,0,1,
                 new SubscriptionStatus(null,"UNASSIGNED",null,Array.Empty<string>())));

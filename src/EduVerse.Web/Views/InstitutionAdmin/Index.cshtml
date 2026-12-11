@@ -16,6 +16,20 @@
   <div class="col-md-3"><div class="ev-card p-3"><div class="ev-eyebrow">Buildings</div><h2 id="building-count">—</h2></div></div>
   <div class="col-md-3"><div class="ev-card p-3"><div class="ev-eyebrow">Active members</div><h2 id="member-count">—</h2></div></div>
 </div>
+<section ev-activities="logo-form" class="ev-card p-4 mb-3" data-ev-logo-slot>
+  <p class="text-secondary small">Shown in the menu for everyone in your institution. PNG or JPG, up to 512 KB and 2000 × 2000 pixels. A square image looks best.</p>
+  <div class="mb-3">
+    <img data-ev-institution-logo class="ev-logo-preview" alt="Current institution logo" hidden />
+    <p data-ev-logo-fallback class="text-secondary small mb-0">No logo uploaded.</p>
+  </div>
+  <form ev-activities="logo-form" data-ev-action="Upload logo" data-ev-action-key="logo-form" id="logo-form" class="row g-2 align-items-end" enctype="multipart/form-data">
+    <div class="col-sm-8"><label for="logo-file" class="form-label">Logo image</label><input id="logo-file" type="file" accept=".png,.jpg,.jpeg" class="form-control" required /></div>
+    <div class="col-sm-4 d-flex gap-2">
+      <button type="submit" class="btn btn-primary">Upload logo</button>
+      <button type="button" class="btn btn-outline-secondary" id="logo-remove">Remove</button>
+    </div>
+  </form>
+</section>
 <div ev-activities="profile-form,mark-ready,module-features,plans-list,setting-form,settings-list,campus-form,campuses-list,resource-form,departments-list,buildings-list" class="row g-3">
   <div ev-activities="profile-form,mark-ready" class="col-lg-7">
     <section ev-activities="profile-form,mark-ready" class="ev-card p-4">

@@ -182,6 +182,7 @@ public static class ActivityCatalog
             new("institution-metrics","View institution overview"),
             new("profile-form","Save profile"),
             new("mark-ready","Mark ready"),
+            new("logo-form","Upload logo"),
             new("module-features","View Subscription & module access"),
             new("plans-list","View Available plans"),
             new("setting-form","Save setting"),
