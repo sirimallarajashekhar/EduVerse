@@ -68,7 +68,7 @@ jobs:
           cache: false
       - name: Install MySQL client
         run: sudo apt-get update && sudo apt-get install -y default-mysql-client
-      - name: Apply migrations 001 through 027
+      - name: Apply migrations 001 through 028
         run: |
           mysql -h 127.0.0.1 -u root -pci_root_only eduverse_test < database/migrations/001_tenant_foundation.sql
           mysql -h 127.0.0.1 -u root -pci_root_only eduverse_test < database/migrations/002_identity_security.sql
@@ -97,6 +97,7 @@ jobs:
           mysql -h 127.0.0.1 -u root -pci_root_only eduverse_test < database/migrations/025_training_institutions.sql
           mysql -h 127.0.0.1 -u root -pci_root_only eduverse_test < database/migrations/026_monthly_fees_and_discounts.sql
           mysql -h 127.0.0.1 -u root -pci_root_only eduverse_test < database/migrations/027_numeric_admission_numbers.sql
+          mysql -h 127.0.0.1 -u root -pci_root_only eduverse_test < database/migrations/028_renumber_existing_students.sql
       - name: Restore
         run: dotnet restore EduVerse.slnx
       - name: Build
