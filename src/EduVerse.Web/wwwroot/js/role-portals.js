@@ -13,6 +13,7 @@
     if (method !== 'GET') {headers.RequestVerificationToken = token;headers['Content-Type'] = 'application/json';}
     const response = await fetch('/bff/portals/' + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
     if (!response.ok) {
+      if (response.status === 403 && /\/(fees|receipts)\?/.test(path)) throw new Error('Fees are not available for your institution.');
       const data = await response.json().catch(() => null);
       throw new Error(data?.message || 'API denied the request (' + response.status + ').');
     }
@@ -27,6 +28,47 @@
     const list = make('ul', null, 'list-group list-group-flush');
     for (const item of items) list.append(make('li', item, 'list-group-item px-0'));
     host.append(list);
+  }
+  const money = (value) => '₹' + Number(value).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const day = (value) => new Date(value).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+  function renderTable(host, headings, rows) {
+    const wrap = make('div', null, 'table-responsive'), table = make('table', null, 'table table-sm');
+    const head = make('tr'), body = document.createElement('tbody'), top = document.createElement('thead');
+    for (const heading of headings) {const cell = make('th', heading);cell.scope = 'col';head.append(cell);}
+    for (const row of rows) {
+      const line = make('tr');
+      for (const value of row) {
+        const cell = make('td');cell.append(value);line.append(cell);
+      }
+      body.append(line);
+    }
+    top.append(head);table.append(top, body);wrap.append(table);host.append(wrap);
+  }
+  function renderFees(host, fees) {
+    if (!fees.length) {renderList(host, [], 'fees');return;}
+    const total = (key) => fees.reduce((sum, x) => sum + Number(x[key]), 0);
+    host.replaceChildren(make('p', total('balance') > 0 ? 'Total to pay: ' + money(total('balance')) +
+    (total('overdue') > 0 ? ' · Overdue: ' + money(total('overdue')) : '') : 'Everything is paid.', 'fw-semibold'));
+    renderTable(host, ['Fee', 'Amount', 'Discount', 'Paid', 'Balance', 'Next payment'], fees.map((x) => [
+    x.fee + (x.billingMonth ? ' · ' + x.billingMonth : '') + ' · ' + x.group,
+    money(x.amount), money(x.discount), money(x.paid), money(x.balance),
+    x.nextDueOn ? money(x.nextDueAmount) + (x.overdue > 0 ? ' was due ' : ' by ') + day(x.nextDueOn + 'T00:00:00') : 'Paid']));
+  }
+  function renderReceipts(host, receipts) {
+    if (!receipts.length) {renderList(host, [], 'receipts');return;}
+    host.replaceChildren();
+    renderTable(host, ['Date', 'Fee', 'Amount', 'Method', 'Receipt'], receipts.map((x) => {
+      const link = make('a', 'Download');
+      const text = ['EduVerse | Fee Receipt', 'Receipt: ' + x.receiptNumber, 'Institution: ' + x.institution, 'Student: ' + x.student,
+      'Admission Number: ' + x.admissionNumber, 'Fee: ' + x.fee, 'Amount: INR ' + Number(x.amount).toFixed(2),
+      ...(x.refunded > 0 ? ['Refunded: INR ' + Number(x.refunded).toFixed(2)] : []),
+      'Collected (UTC): ' + x.collectedUtc, 'Method: ' + x.method].join('\n');
+      link.href = 'data:text/plain;charset=utf-8,' + encodeURIComponent(text);
+      link.download = 'eduverse-receipt-' + x.receiptNumber + '.txt';
+      link.setAttribute('aria-label', 'Download receipt ' + x.receiptNumber);
+      return [day(x.collectedUtc), x.fee, money(x.amount) + (x.refunded > 0 ? ' (' + money(x.refunded) + ' refunded)' : ''),
+      x.method.replaceAll('_', ' '), link];
+    }));
   }
   function query(campus) {return '?campusId=' + encodeURIComponent(campus);}
   async function loadOwn(kind) {
@@ -43,16 +85,17 @@
       if (selected) openStudent(kind, selected);
     });
     await openStudent(kind, links[0]);
-    if (links.length === 1) await openStudent(kind, links[0]);
   }
   async function openStudent(kind, link) {
     try {
       const base = kind === 'parent' ? 'parent/children/' + link.studentId : 'student/' + link.studentId;
       const suffix = query(link.campusId);
-      const sections = kind === 'parent' ? ['attendance', 'results', 'timetable', 'notices'] :
-      ['attendance', 'results', 'timetable', 'assignments', 'notices'];
+      // Each activity page shows one section; ask only for what is on it.
+      const sections = ['attendance', 'results', 'timetable', 'assignments', 'notices', 'fees', 'receipts'].filter(el);
       const data = await Promise.all(sections.map((section) => api(base + '/' + section + suffix)));
       sections.forEach((section, i) => {
+        if (section === 'fees') {renderFees(el(section), data[i]);return;}
+        if (section === 'receipts') {renderReceipts(el(section), data[i]);return;}
         const items = data[i];const rows = items.map((x) => {
           if (section === 'attendance') return x.date + ' · ' + x.status + ' (' + x.scope + ')';
           if (section === 'results') return x.exam + ' · ' + x.percentage + '% · ' + (x.passed ? 'Passed' : 'Not passed');

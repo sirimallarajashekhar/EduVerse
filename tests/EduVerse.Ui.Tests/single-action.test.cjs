@@ -203,3 +203,26 @@ test('Payments list unpaid bills by student and month',async()=>{
  assert.deepEqual([...page.doc.querySelectorAll('#payment-charge option')].slice(1).map(x=>x.textContent),['Asha Rao · Monthly · 2026-12 · ₹900.00']);
  page.dom.window.close();
 });
+const familyPage=(view,base,key,records)=>openActivity('RolePortal/'+view+'.cshtml','role-portals.js',base+'/activities/'+key,key,key,null,
+ [['parent/children?',[]],['/'+key+'?',records],['parent/children',[{studentId:'s1',studentName:'Asha Rao',campusId:'c1',campusName:'Main'}]],['student/me',[{studentId:'s1',studentName:'Asha Rao',campusId:'c1',campusName:'Main'}]]]);
+test('Parents and students see what is due and only load the open page',async()=>{
+ const bills=[{fee:'Monthly',billingMonth:'2026-12',group:'JEE Morning',amount:1000,discount:100,paid:200,balance:700,nextDueOn:'2026-12-05',nextDueAmount:700,overdue:700},
+  {fee:'Books',billingMonth:null,group:'JEE Morning',amount:500,discount:0,paid:500,balance:0,nextDueOn:null,nextDueAmount:0,overdue:0}];
+ for(const [view,base,prefix] of [['Parent','/portal/parent','parent/children/s1'],['Student','/portal/student','student/s1']]){
+  const page=await familyPage(view,base,'fees',bills);await page.settle();
+  const text=page.doc.getElementById('fees').textContent;
+  assert.match(text,/Total to pay: ₹700\.00 · Overdue: ₹700\.00/);assert.match(text,/₹700\.00 was due 05 Dec 2026/);
+  assert.equal(page.doc.querySelectorAll('#fees tbody tr').length,2);
+  assert.deepEqual(page.calls.slice(1).map(call=>call.url),['/bff/portals/'+prefix+'/fees?campusId=c1']);
+  page.dom.window.close();
+ }
+});
+test('Receipts can be downloaded as text',async()=>{
+ const page=await familyPage('Parent','/portal/parent','receipts',[{receiptNumber:'EVR-1',institution:'Bright',student:'Asha Rao',admissionNumber:'EV-1',fee:'Monthly · 2026-12',amount:900,refunded:50,method:'UPI_MANUAL',collectedUtc:'2026-12-31T08:00:00Z'}]);
+ await page.settle();
+ const link=page.doc.querySelector('#receipts a');
+ assert.equal(link.download,'eduverse-receipt-EVR-1.txt');
+ assert.match(decodeURIComponent(link.href),/Receipt: EVR-1\n[\s\S]*Amount: INR 900\.00\nRefunded: INR 50\.00/);
+ assert.match(page.doc.getElementById('receipts').textContent,/UPI MANUAL/);
+ page.dom.window.close();
+});
