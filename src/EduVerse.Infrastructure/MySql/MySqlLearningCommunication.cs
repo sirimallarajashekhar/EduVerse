@@ -81,6 +81,8 @@ public sealed partial class MySqlLearningStore
    VALUES(@id,@t,@c,@thread,@actor,@body)
    """,ct,("@id",Id(id)),("@t",Id(tenant)),("@c",Id(r.CampusId)),
    ("@thread",Id(r.ThreadId)),("@actor",actor),("@body",r.Body));
+  await Exec(db,tx,ConversationNotifications.InsertSql,ct,("@t",Id(tenant)),("@c",Id(r.CampusId)),
+   ("@thread",Id(r.ThreadId)),("@actor",actor),("@title","Conversation reply"),("@body",r.Body));
   await tx.CommitAsync(ct);
   return new ParentMessageRecord(id,r.ThreadId,actor,r.Body,DateTime.UtcNow);
  }

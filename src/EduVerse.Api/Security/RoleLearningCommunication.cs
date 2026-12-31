@@ -1,5 +1,6 @@
 using EduVerse.Contracts;
 using EduVerse.Domain;
+using EduVerse.Infrastructure.MySql;
 using MySqlConnector;
 
 namespace EduVerse.Api.Security;
@@ -45,20 +46,10 @@ public sealed partial class RoleLearningWorkflowStore
             VALUES(@id,@t,@c,@thread,@actor,@body)
             """,ct,("@id",Id(message)),("@t",Id(actor.TenantId)),("@c",Id(request.CampusId)),
              ("@thread",Id(thread)),("@actor",actor.SubjectId),("@body",body));
-        // In-app notifications only, to active teachers assigned to this student's class.
-        await Exec(db,tx,"""
-            INSERT INTO learning_notifications(id,tenant_id,campus_id,recipient_subject,source_id,title,body)
-            SELECT UUID(),@t,@c,staff.teacher_subject_id,@thread,'Parent message',LEFT(@body,1000)
-            FROM student_enrollments e
-            JOIN academic_timetable_slots staff ON staff.tenant_id=e.tenant_id AND staff.campus_id=e.campus_id
-             AND staff.class_item_id=e.academic_item_id AND staff.academic_year_id=e.academic_year_id
-             AND staff.is_active=1
-            JOIN tenant_memberships member ON member.tenant_id=staff.tenant_id
-             AND member.subject_id=staff.teacher_subject_id AND member.is_active=1
-            WHERE e.tenant_id=@t AND e.campus_id=@c AND e.student_id=@student AND e.status='ACTIVE'
-            GROUP BY staff.teacher_subject_id
-            """,ct,("@t",Id(actor.TenantId)),("@c",Id(request.CampusId)),
-             ("@student",Id(request.StudentId)),("@thread",Id(thread)),("@body",body));
+        // In-app notifications only.
+        await Exec(db,tx,ConversationNotifications.InsertSql,ct,("@t",Id(actor.TenantId)),
+             ("@c",Id(request.CampusId)),("@thread",Id(thread)),("@actor",actor.SubjectId),
+             ("@title","Parent message"),("@body",body));
         await tx.CommitAsync(ct);
         return new WorkflowThread(thread,request.StudentId,subject,"OPEN");
     }
@@ -163,19 +154,9 @@ public sealed partial class RoleLearningWorkflowStore
           VALUES(@id,@t,@c,@thread,@actor,@body)
           """,ct,("@id",Id(id)),("@t",Id(actor.TenantId)),("@c",Id(request.CampusId)),
               ("@thread",Id(request.ThreadId)),("@actor",actor.SubjectId),("@body",body));
-        await Exec(db,tx,"""
-          INSERT INTO learning_notifications(id,tenant_id,campus_id,recipient_subject,source_id,title,body)
-          SELECT UUID(),@t,@c,link.subject_id,@thread,'Conversation reply',LEFT(@body,1000)
-          FROM learning_parent_threads thread
-          JOIN student_portal_links link ON link.tenant_id=thread.tenant_id
-            AND link.campus_id=thread.campus_id AND link.student_id=thread.student_id
-            AND link.relationship_code='PARENT'
-          JOIN tenant_memberships member ON member.tenant_id=link.tenant_id
-            AND member.subject_id=link.subject_id AND member.is_active=1
-          WHERE thread.tenant_id=@t AND thread.campus_id=@c AND thread.id=@thread
-           AND link.subject_id<>@actor
-          """,ct,("@t",Id(actor.TenantId)),("@c",Id(request.CampusId)),
-           ("@thread",Id(request.ThreadId)),("@actor",actor.SubjectId),("@body",body));
+        await Exec(db,tx,ConversationNotifications.InsertSql,ct,("@t",Id(actor.TenantId)),
+            ("@c",Id(request.CampusId)),("@thread",Id(request.ThreadId)),("@actor",actor.SubjectId),
+            ("@title","Conversation reply"),("@body",body));
         await using var nameCmd=new MySqlCommand("SELECT display_name FROM identity_users WHERE id=@actor",db,tx);
         Add(nameCmd,("@actor",actor.SubjectId));
         var author=(await nameCmd.ExecuteScalarAsync(ct)) as string ?? "You";

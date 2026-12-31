@@ -189,6 +189,10 @@ builder.Services.AddScoped<RoleLearningWorkflowStore>(p=>new RoleLearningWorkflo
         ?? throw new InvalidOperationException("ConnectionStrings:EduVerse is required."),
     p.GetRequiredService<ITenantContext>(),p.GetRequiredService<IIdentityStore>(),
     p.GetRequiredService<TenantReadAuthorizer>()));
+builder.Services.AddScoped<NotificationInboxStore>(p=>new NotificationInboxStore(
+    p.GetRequiredService<IConfiguration>().GetConnectionString("EduVerse")
+        ?? throw new InvalidOperationException("ConnectionStrings:EduVerse is required."),
+    p.GetRequiredService<ITenantContext>()));
 builder.Services.AddScoped<ActivityLookupStore>(p=>new ActivityLookupStore(
     p.GetRequiredService<IConfiguration>().GetConnectionString("EduVerse")??throw new InvalidOperationException("Database connection required."),
     p.GetRequiredService<ITenantContext>(),p.GetRequiredService<IIdentityStore>(),p.GetRequiredService<EduVerse.Application.Administration.IInstitutionAdminStore>(),p.GetRequiredService<TenantReadAuthorizer>()));
@@ -259,6 +263,7 @@ app.MapGet("/api/v1/activity-lookups/{resource}",async (string resource,Guid? ca
     catch(ArgumentException ex){return Results.BadRequest(new {message=ex.Message});}
 }).RequireAuthorization();
 app.MapRoleLearningWorkflowEndpoints();
+app.MapNotificationEndpoints();
 app.MapInstitutionEndpoints();
 app.MapInstitutionAdminEndpoints();
 app.MapPlatformApprovalEndpoints();
