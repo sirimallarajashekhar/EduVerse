@@ -5,9 +5,10 @@ ASP.NET Core 10 + MySQL 8, API-first and multi-tenant. Razor administration UI a
 
 ## Migration
 Apply `database/migrations/006_admissions_students.sql` after 001 through 005, using an operator migration credential (never from API startup).
+Apply `database/migrations/027_numeric_admission_numbers.sql` before deploying numeric admission numbers; registration fails without it. Students registered earlier keep their `EV-...` number.
 Tables:
 - `admission_applications`: immutable receipt number, SUBMITTED → APPROVED/REJECTED → ENROLLED. A repeated decision or cross-campus approval cannot succeed.
-- `students`: globally unique UUID ID and `EV-{UUID}` admission number, unique per tenant. Applicant identity must match an approved application when registering from one.
+- `students`: globally unique UUID ID and a numeric admission number, unique per tenant: the year (India time) then a running number, for example `20260001`. The number restarts at 0001 each year and grows past four digits after 9999. Applicant identity must match an approved application when registering from one.
 - `student_guardians`: parent/guardian details, primary contact.
 - `student_enrollments`: class/section/grade/course/batch placements referencing academic year and item in the **same tenant and campus**, one enrollment per year per student.
 - `student_lifecycle_events`: audit entries for PROMOTED, TRANSFERRED, WITHDRAWN, including actor and destination campus.

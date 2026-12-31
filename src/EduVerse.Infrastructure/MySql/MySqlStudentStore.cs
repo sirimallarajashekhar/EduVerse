@@ -122,6 +122,27 @@ public sealed partial class MySqlStudentStore(string connectionString):IStudentS
         new(r.GetGuid(0),r.GetGuid(1),r.GetGuid(2),r.GetString(3),r.GetString(4),
             r.GetString(5),DateOnly.FromDateTime(r.GetDateTime(6)),r.GetString(7));
 
+    /// <summary>Year then a running number per institution, for example 20260001. The counter row stays
+    /// locked until the student is saved, so numbers never repeat and a failed registration uses none.</summary>
+    private static async Task<string> NextAdmissionNumberAsync(MySqlConnection db,MySqlTransaction tx,Guid tenant,CancellationToken ct)
+    {
+        var year=DateTime.UtcNow.AddMinutes(330).Year; // The year changes at midnight in India.
+        await using (var next=new MySqlCommand("""
+            INSERT INTO admission_number_counters(tenant_id,admission_year,last_number) VALUES(@tenant,@year,1)
+            ON DUPLICATE KEY UPDATE last_number=last_number+1
+            """,db,tx))
+        {
+            Add(next,("@tenant",Id(tenant)),("@year",year));
+            await next.ExecuteNonQueryAsync(ct);
+        }
+        await using var read=new MySqlCommand("""
+            SELECT last_number FROM admission_number_counters
+            WHERE tenant_id=@tenant AND admission_year=@year FOR UPDATE
+            """,db,tx);
+        Add(read,("@tenant",Id(tenant)),("@year",year));
+        return $"{year}{Convert.ToInt64(await read.ExecuteScalarAsync(ct)):D4}";
+    }
+
     public async Task<StudentRecord?> CreateStudentAsync(Guid tenant,StudentCreate request,CancellationToken ct)
     {
         await using var db=Connect();await db.OpenAsync(ct);
@@ -140,9 +161,8 @@ public sealed partial class MySqlStudentStore(string connectionString):IStudentS
                !string.Equals(request.FamilyName,reader.GetString(1),StringComparison.Ordinal)||
                request.DateOfBirth!=DateOnly.FromDateTime(reader.GetDateTime(2)))return null;
         }
-        // Immutable, collision-resistant campus-prefixed admission number.
         var id=Guid.NewGuid();
-        var number="EV-"+id.ToString("N").ToUpperInvariant();
+        var number=await NextAdmissionNumberAsync(db,tx,tenant,ct);
         await using (var insert=new MySqlCommand("""
             INSERT INTO students(id,tenant_id,campus_id,application_id,admission_number,given_name,family_name,date_of_birth)
             VALUES (@id,@tenant,@campus,@app,@number,@given,@family,@dob)
