@@ -16,6 +16,7 @@ public interface IExamStore
  Task<bool> TransitionAsync(Guid tenant,Guid actor,Guid campus,Guid exam,string action,CancellationToken ct);
  Task<ResultRecord?> ResultAsync(Guid tenant,Guid campus,Guid exam,Guid enrollment,CancellationToken ct);
  Task<ExamAnalytics?> AnalyticsAsync(Guid tenant,Guid campus,Guid exam,CancellationToken ct);
+ Task<IReadOnlyList<ExamRank>> RanksAsync(Guid tenant,Guid campus,Guid exam,CancellationToken ct);
  Task<CgpaRecord?> CgpaAsync(Guid tenant,Guid campus,Guid student,CancellationToken ct);
 }
 public sealed class ExamScopeException:Exception { }

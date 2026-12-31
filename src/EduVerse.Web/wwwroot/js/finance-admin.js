@@ -3,7 +3,7 @@
   const $ = (id) => document.getElementById(id),val = (id) => $(id)?.value,campus = () => val('campus');
   const token = document.querySelector('[name="__RequestVerificationToken"]')?.value;
   const message = (t) => {$('status') ? $('status').textContent = t : void 0;};
-  let years = [],fees = [],charges = [],payments = [],students = [],enrollments = [];
+  let years = [],fees = [],charges = [],payments = [],students = [],enrollments = [],catalog = [],discounts = [];
   const url = (path, params = {}) => {
     const u = new URL(path, window.location.origin);
     for (const [key, value] of Object.entries(params)) if (value !== undefined && value !== null) u.searchParams.set(key, value);
@@ -21,7 +21,11 @@
     if (key) headers['Idempotency-Key'] = key;
     const response = await fetch(url('/bff/finance/' + path, method === 'GET' ? { campusId: campus() } : {}),
     { method, headers, ...(data ? { body: JSON.stringify(data) } : {}) });
-    if (!response.ok) throw Error('Finance request rejected (' + response.status + ').');
+    if (!response.ok) {
+      const problem = await response.json().catch(() => null);
+      throw Error(Object.values(problem?.errors || {}).flat()[0] || problem?.message ||
+      'Finance request rejected (' + response.status + ').');
+    }
     return response.status === 204 ? null : response.json();
   }
   const money = (n) => '₹' + Number(n).toFixed(2);
@@ -39,12 +43,52 @@
     const rows = await api('charges/' + charge + '/installments');
     select('installment', rows, (i) => '#' + i.number + ' · ' + money(i.balance) + ' outstanding · due ' + i.dueOn, 'Select installment');
   }
+  // Bills are named by student, fee and month; internal identifiers mean nothing to a cashier.
+  const chargeLabel = (x) => (x.student ? x.student + ' · ' + x.fee + (x.billingMonth ? ' · ' + x.billingMonth : '') :
+  x.id.slice(0, 8)) + ' · ' + money(x.balance);
+  function showDiscount() {
+    if (!$('discount-form')) return;
+    const current = discounts.find((x) => x.studentId === val('discount-student'));
+    $('discount-percent').value = current ? current.percent : 0;
+    $('discount-reason').value = current ? current.reason : '';
+  }
+  async function refreshMonthly() {
+    if ($('discounts') || $('discount-form')) {
+      discounts = await api('discounts');
+      list('discounts', discounts, (x) => x.student + ' (' + x.admissionNumber + ') · ' + x.percent + '%' + (x.reason ? ' · ' + x.reason : ''));
+      showDiscount();
+    }
+    if (!$('monthly-plans')) return;
+    $('monthly-plans').replaceChildren(...(await api('monthly-plans')).map((plan) => {
+      const row = document.createElement('tr');
+      for (const text of [plan.group, plan.fee, money(plan.amount), plan.firstMonth + ' to ' + plan.lastMonth, plan.dueDay,
+      plan.isActive ? 'Active' : 'Stopped']) {
+        const cell = document.createElement('td');cell.textContent = text;row.append(cell);
+      }
+      const cell = document.createElement('td');
+      if (plan.isActive) {
+        const stop = document.createElement('button');
+        stop.type = 'button';stop.className = 'btn btn-sm btn-outline-danger';stop.textContent = 'Stop';
+        stop.setAttribute('aria-label', 'Stop ' + plan.fee + ' for ' + plan.group);
+        stop.addEventListener('click', () => run(async () => {
+          if (!confirm('Stop billing ' + plan.fee + ' to ' + plan.group + '? Bills already raised stay.')) return;
+          await api('monthly-plans/' + plan.id + '/stop?campusId=' + campus(), 'POST');
+          await refreshMonthly();
+        }));
+        cell.append(stop);
+      }
+      row.append(cell);return row;
+    }));
+  }
   async function refresh() {
     if (!campus()) return;
     [fees, charges, payments] = await Promise.all([api('fees'), api('charges'), api('payments')]);
     select('fee', fees, (x) => x.title + ' · ' + money(x.amount), 'Select fee');
-    select('concession-charge', charges, (x) => x.id.slice(0, 8) + ' · ' + money(x.balance), 'Select fee assignment');
-    select('payment-charge', charges, (x) => x.id.slice(0, 8) + ' · ' + money(x.balance), 'Select fee assignment');
+    const unpaid = charges.filter((x) => x.balance > 0);
+    select('plan-fee', fees, (x) => x.title + ' · ' + money(x.amount), 'Select fee');
+    select('concession-charge', unpaid, chargeLabel, 'Select fee assignment');
+    select('payment-charge', unpaid, chargeLabel, 'Select fee assignment');
+    await refreshMonthly();
     select('refund-payment', payments, (x) => x.receiptNumber + ' · ' + money(x.amount), 'Select payment');
     select('reconcile-payment', payments.filter((x) => x.reconciliationStatus === 'PENDING'),
     (x) => x.receiptNumber, 'Select pending payment');
@@ -80,23 +124,29 @@
   }
   async function refreshReferences() {
     const id = campus();
-    [years, students] = await Promise.all([
+    [years, students, catalog] = await Promise.all([
     get(url('/bff/academic/years', { campusId: id })),
-    get(url('/bff/students', { campusId: id }))]
+    get(url('/bff/students', { campusId: id })),
+    get(url('/bff/academic/catalog', { campusId: id }))]
     );
+    select('discount-student', students.filter((x) => x.status === 'ACTIVE'),
+    (x) => x.givenName + ' ' + x.familyName + ' · ' + x.admissionNumber, 'Select student');
+    select('plan-item', catalog.filter((x) => ['GRADE', 'CLASS', 'SECTION', 'COURSE', 'BATCH'].includes(x.kind)),
+    (x) => x.kind + ' · ' + x.name, 'Select class or batch');
     enrollments = (await Promise.all(students.map(async (s) => ({
       student: s, rows: await get(url('/bff/students/' + s.id + '/enrollments', { campusId: id }))
     })))).flatMap((x) => x.rows.filter((e) => e.status === 'ACTIVE').map((e) => ({
       ...e, name: x.student.givenName + ' ' + x.student.familyName
     })));
     select('year', years, (x) => x.name, 'Select year');
-    select('enrollment', enrollments, (x) => x.name + ' · ' + x.academicYearId.slice(0, 8), 'Select enrollment');
+    select('enrollment', enrollments, (x) => x.name + ' · ' +
+    (catalog.find((item) => item.id === x.academicItemId)?.name || x.academicItemId.slice(0, 8)), 'Select enrollment');
     await refresh();
   }
-  const run = async (work) => {try {await work();message('Finance dashboard ready.');} catch (e) {message(e.message);}};
+  const run = async (work) => {try {const done = await work();message(typeof done === 'string' ? done : 'Finance dashboard ready.');} catch (e) {message(e.message);}};
   function submit(id, fn) {
     $(id)?.addEventListener('submit', (e) => {e.preventDefault();run(async () => {
-        await fn();e.target.reset();await refresh();
+        const done = await fn();e.target.reset();await refresh();return done;
       });});
   }
   function installments(total, count, due) {
@@ -122,6 +172,17 @@
     return api('charges', 'POST', { campusId: campus(), enrollmentId: val('enrollment'),
       feeStructureId: fee.id, installments: installments(fee.amount, count, val('due')) });
   });
+  submit('monthly-form', async () => {
+    const plan = await api('monthly-plans', 'POST', { campusId: campus(), academicItemId: val('plan-item'),
+      feeStructureId: val('plan-fee'), firstMonth: val('plan-first'), lastMonth: val('plan-last'), dueDay: Number(val('plan-due')) });
+    return 'Monthly billing started. Bills raised now: ' + plan.billsRaised + '.';
+  });
+  submit('discount-form', async () => {
+    const saved = await api('discounts', 'POST', { campusId: campus(), studentId: val('discount-student'),
+      percent: Number(val('discount-percent') || 0), reason: val('discount-reason') || null });
+    return saved.student + ' now has a ' + saved.percent + '% discount on new bills.';
+  });
+  $('discount-student')?.addEventListener('change', showDiscount);
   submit('concession-form', () => api('concessions', 'POST', {
     campusId: campus(), chargeId: val('concession-charge'), category: val('concession-category'),
     reason: val('concession-reason'), amount: Number(val('concession-amount'))
@@ -131,7 +192,8 @@
       amount: Number(val('payment-amount')), method: val('payment-method'),
       reference: val('payment-ref') || null };
     // One key per operator submission; retries must reuse the same key by callers.
-    await api('payments', 'POST', request, crypto.randomUUID());
+    const paid = await api('payments', 'POST', request, crypto.randomUUID());
+    return 'Payment of ' + money(paid.amount) + ' recorded. Receipt ' + paid.receiptNumber + '.';
   });
   submit('refund-form', async () => {
     if (!confirm('Confirm the actual offline refund has already been issued?')) return;

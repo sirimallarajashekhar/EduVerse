@@ -103,15 +103,27 @@ public sealed partial class MySqlFinanceStore
        WHERE tenant_id=@tenant AND campus_id=@campus),
      (SELECT COALESCE(SUM(c.gross_amount-c.concession_amount),0)
        FROM finance_student_charges c WHERE c.tenant_id=@tenant AND c.campus_id=@campus),
-     (SELECT COALESCE(SUM(i.amount),0) FROM finance_installments i
-       WHERE i.tenant_id=@tenant AND i.campus_id=@campus AND i.due_on<UTC_DATE())
+     (SELECT COALESCE(SUM(GREATEST(0,LEAST(d.unpaid_due,d.net))),0) FROM (
+       SELECT SUM(i.amount-COALESCE(paid.amount,0)) AS unpaid_due,
+        MAX(c.gross_amount-c.concession_amount)-COALESCE(MAX(total.amount),0) AS net
+       FROM finance_installments i
+       JOIN finance_student_charges c ON c.id=i.charge_id AND c.tenant_id=i.tenant_id AND c.campus_id=i.campus_id
+       LEFT JOIN (SELECT p.installment_id,SUM(p.amount-COALESCE(r.amount,0)) AS amount FROM finance_payments p
+         LEFT JOIN (SELECT payment_id,SUM(amount) AS amount FROM finance_refunds WHERE tenant_id=@tenant GROUP BY payment_id) r
+          ON r.payment_id=p.id
+         WHERE p.tenant_id=@tenant AND p.campus_id=@campus GROUP BY p.installment_id) paid ON paid.installment_id=i.id
+       LEFT JOIN (SELECT p.charge_id,SUM(p.amount-COALESCE(r.amount,0)) AS amount FROM finance_payments p
+         LEFT JOIN (SELECT payment_id,SUM(amount) AS amount FROM finance_refunds WHERE tenant_id=@tenant GROUP BY payment_id) r
+          ON r.payment_id=p.id
+         WHERE p.tenant_id=@tenant AND p.campus_id=@campus GROUP BY p.charge_id) total ON total.charge_id=i.charge_id
+       WHERE i.tenant_id=@tenant AND i.campus_id=@campus AND i.due_on<UTC_DATE()
+       GROUP BY i.charge_id) d)
    """,db);
   Add(cmd,("@tenant",Id(tenant)),("@campus",Id(campus)));
   await using var r=await cmd.ExecuteReaderAsync(ct);await r.ReadAsync(ct);
   decimal gross=r.GetDecimal(3),concessions=r.GetDecimal(4),paid=r.GetDecimal(5),refunded=r.GetDecimal(6);
   decimal overdueGross=r.GetDecimal(8);
-  // Outstanding is net of refunds and concessions; overdue is capped at outstanding,
-  // a conservative snapshot until installment-level concession allocation is introduced.
+  // Overdue is what is unpaid on installments past their due date, capped at each charge's balance.
   var outstanding=Math.Max(0,gross-concessions-paid+refunded);
   return new FinanceDashboard(Convert.ToInt32(r.GetInt64(0)),Convert.ToInt32(r.GetInt64(1)),
    Convert.ToInt32(r.GetInt64(2)),gross,concessions,paid,refunded,outstanding,

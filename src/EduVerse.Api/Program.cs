@@ -46,6 +46,7 @@ builder.Services.AddExceptionHandler<ApiExceptionHandler>();
 builder.Services.AddHealthChecks().AddCheck<MySqlReadinessCheck>(
     "mysql-schema", tags: ["ready"]);
 builder.Services.AddHostedService<MySqlOutboxWorker>();
+builder.Services.AddHostedService<MonthlyBillingWorker>();
 builder.Services.AddSingleton<IMessageChannel,SmtpEmailSender>();
 builder.Services.AddSingleton<MessageDispatcher>();
 builder.Services.AddHostedService<MessageWorker>();

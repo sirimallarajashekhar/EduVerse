@@ -1,7 +1,7 @@
 @model EduVerse.Web.Controllers.RegistrationForm
 @{ViewData["Title"]="Register institution";}
 <section class="ev-card p-4 mx-auto" style="max-width:600px">
-  <p class="ev-eyebrow">School &amp; college onboarding</p>
+  <p class="ev-eyebrow">Institution onboarding</p>
   <h1 class="h3">Request institution registration</h1>
   <p class="text-secondary">Your request will be reviewed by the EduVerse onboarding team. Accounts are not automatically activated.</p>
   @if(ViewData["Submitted"] is true)
@@ -29,6 +29,7 @@
       <select asp-for="Kind" class="form-select mb-3">
         <option value="School">School</option><option value="College">College</option>
         <option value="Mixed">School &amp; College</option>
+        <option value="Training">Tuition / coaching / training centre</option>
       </select>
       <label asp-for="Email" class="form-label">Contact email</label>
       <input asp-for="Email" type="email" class="form-control mb-3" maxlength="254" required />

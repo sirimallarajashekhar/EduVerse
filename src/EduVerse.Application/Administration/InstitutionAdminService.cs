@@ -20,7 +20,7 @@ public sealed class InstitutionAdminService(
         var kind = request.Kind?.Trim() ?? "";
         var email = request.ContactEmail?.Trim() ?? "";
         if (slug.Length is < 3 or > 80 || !slug.All(c => c is >= 'a' and <= 'z' or >= '0' and <= '9' or '-') ||
-            name.Length is < 3 or > 160 || kind is not ("School" or "College" or "Mixed") ||
+            name.Length is < 3 or > 160 || !InstitutionKinds.IsValid(kind) ||
             !ValidEmail(email)) throw new ArgumentException("Invalid registration details.");
         return await store.SubmitRegistrationAsync(new RegistrationRequest(slug, name, kind, email), ct);
     }

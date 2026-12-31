@@ -92,11 +92,11 @@ public sealed partial class MySqlAttendanceStore
   }
   await using(var retrieve=new MySqlCommand("""
    SELECT id FROM student_attendance WHERE tenant_id=@tenant AND campus_id=@campus
-      AND student_id=@student AND attendance_date=@date AND attendance_key=@key
+      AND enrollment_id=@enrollment AND attendance_date=@date AND attendance_key=@key
    """,db,tx))
   {
    Add(retrieve,("@tenant",Id(tenant)),("@campus",Id(req.CampusId)),
-    ("@student",Id(student)),("@date",Date(req.Date)),("@key",key));
+    ("@enrollment",Id(req.EnrollmentId)),("@date",Date(req.Date)),("@key",key));
    var actual=await retrieve.ExecuteScalarAsync(ct);
    id=actual is Guid g?g:Guid.Parse(Convert.ToString(actual)!);
   }

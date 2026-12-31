@@ -21,6 +21,16 @@ public static class FinanceEndpoints
    await Read(()=>s.Charges(campusId,ct)));
   g.MapGet("/charges/{id:guid}/installments",async (Guid id,Guid campusId,FinanceService s,CancellationToken ct)=>
    await Read(()=>s.Installments(campusId,id,ct)));
+  g.MapPost("/discounts",async (StudentDiscountSet r,FinanceService s,CancellationToken ct)=>
+   await Write(()=>s.SetDiscount(r,ct)));
+  g.MapGet("/discounts",async (Guid campusId,FinanceService s,CancellationToken ct)=>
+   await Read(()=>s.Discounts(campusId,ct)));
+  g.MapPost("/monthly-plans",async (MonthlyPlanCreate r,FinanceService s,CancellationToken ct)=>
+   await Write(()=>s.CreateMonthlyPlan(r,ct)));
+  g.MapGet("/monthly-plans",async (Guid campusId,FinanceService s,CancellationToken ct)=>
+   await Read(()=>s.MonthlyPlans(campusId,ct)));
+  g.MapPost("/monthly-plans/{id:guid}/stop",async (Guid id,Guid campusId,FinanceService s,CancellationToken ct)=>
+   await Change(()=>s.StopMonthlyPlan(campusId,id,ct)));
   g.MapPost("/concessions",async (ConcessionCreate r,FinanceService s,CancellationToken ct)=>
    await Write(()=>s.Concede(r,ct)));
   g.MapPost("/payments",async (PaymentCreate r,HttpContext http,FinanceService s,CancellationToken ct)=>

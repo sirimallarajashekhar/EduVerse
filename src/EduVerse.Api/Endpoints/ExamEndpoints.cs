@@ -34,6 +34,8 @@ public static class ExamEndpoints
    await Read(()=>s.Result(campusId,id,enrollment,ct)));
   g.MapGet("/{id:guid}/analytics",async (Guid id,Guid campusId,ExamService s,CancellationToken ct)=>
    await Read(()=>s.Analytics(campusId,id,ct)));
+  g.MapGet("/{id:guid}/ranks",async (Guid id,Guid campusId,ExamService s,CancellationToken ct)=>
+   await Read(()=>s.Ranks(campusId,id,ct)));
   g.MapGet("/students/{id:guid}/cgpa",async (Guid id,Guid campusId,ExamService s,CancellationToken ct)=>
    await Read(()=>s.Cgpa(campusId,id,ct)));
   g.MapGet("/{id:guid}/results/{enrollment:guid}/download",async (Guid id,Guid enrollment,

@@ -31,6 +31,23 @@ Apply `database/migrations/008_fees_finance.sql` after migrations 001–007 usin
 
 All POST bodies are typed. An administrator selects their campus, never an arbitrary tenant. API authorization is repeated on retries.
 
+## Student discounts and monthly fees — 026
+Apply `database/migrations/026_monthly_fees_and_discounts.sql` before deploying this version.
+
+- **Student discount:** `GET/POST /api/v1/finance/discounts`. One percentage (0–100) per student. **No entry means 0%.**
+  It is taken off every new charge, one-off or monthly, spread evenly over the installments and recorded as a
+  `DISCOUNT` concession. Charges already raised do not change.
+- **Monthly fee:** `GET/POST /api/v1/finance/monthly-plans`, `POST /monthly-plans/{id}/stop?campusId=...`. The fee amount
+  is the amount for one month, billed to every active student of a class, course or batch between two months of the
+  academic year.
+- Bills are raised when the plan is created and then by an hourly job in the API, using the date in India. The job
+  catches up after downtime and never bills a student twice for the same month. Set
+  `BackgroundJobs:MonthlyBillingEnabled=false` to turn it off.
+- Billing starts in the month the student is **enrolled in EduVerse**, as a full month. A student moved to another batch
+  is billed there from the next month if the old batch already billed the current one.
+- Suspended or expired institutions are not billed. Missed months are billed when the subscription is active again.
+- A bill raised after its due day is due on the day it is raised.
+
 ## Accounting invariants
 - Currency is **INR**. All money is C# decimal, MySQL DECIMAL(18,2); never binary float in accounting.
 - Assignments require an active student enrollment and fee structure from the *same campus, tenant and academic year*. Installments must sum exactly to the fee structure amount.
@@ -41,7 +58,7 @@ All POST bodies are typed. An administrator selects their campus, never an arbit
 - Reconciliation is a manually confirmed transition out of PENDING. There is no provider webhook or bank file matching yet.
 
 ## Operational risks and future work
-- The dashboard overdue amount is **a conservative estimate**: it caps gross overdue installment amounts at net outstanding. Discounts are not yet allocated to specific installments, so the precise installment due/overdue calculation needs improvement.
+- The dashboard overdue amount is what remains unpaid on installments past their due date, capped at each charge's balance. Concessions applied by hand are not allocated to specific installments.
 - Financial posting/refund audit history beyond the immutable payment and refund rows, privileged approval chains, double-entry general ledger, taxes, fee adjustments, waivers after payment, late fines, payment gateway integration, credit notes, partial settlement allocation, and automated statements are future phases.
 - A receipt is transaction evidence **within EduVerse only**, not bank/provider verification.
 - One tenant-wide MySQL row lock serializes collections/refunds to prevent duplicate concurrent posting; this favors safety over large-scale write throughput.

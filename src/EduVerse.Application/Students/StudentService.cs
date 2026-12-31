@@ -112,6 +112,8 @@ public sealed class StudentService(IStudentStore store,ITenantContext context, E
         var actor=await Admin(ct);Campus(campus);
         if(input.Action is not ("PROMOTE" or "TRANSFER" or "WITHDRAW")||input.Reason?.Length>400)
             throw new ArgumentException("Invalid lifecycle action.");
+        if(input.EnrollmentId==Guid.Empty||input.Action=="TRANSFER"&&input.EnrollmentId is not null)
+            throw new ArgumentException("A transfer moves the whole student, not one enrollment.");
         if(input.Action=="PROMOTE"&&(input.AcademicYearId is null||input.AcademicItemId is null))
             throw new ArgumentException("Promotion requires destination year and academic item.");
         if(input.Action=="TRANSFER"&&(input.TargetCampusId is null||input.TargetCampusId==campus))

@@ -1,7 +1,7 @@
 # EduVerse Phase 6 — Institution Administration
 
 ## What is implemented
-- Public `POST /api/v1/institution-registration/requests` accepts a validated **pending** School, College or Mixed registration. Rate limited. It does **not** create a tenant, administrator, subscription or login.
+- Public `POST /api/v1/institution-registration/requests` accepts a validated **pending** School, College, Mixed or Training registration. Rate limited. It does **not** create a tenant, administrator, subscription or login.
 - The existing operator-only `tools/EduVerse.BootstrapAdmin` creates a tenant, initial ADMIN, draft profile and PILOT subscription **atomically**, and approves pending requests matching its institution slug and admin email.
 - Authenticated tenant members can query their institution profile and subscription feature availability.
 - Active tenant ADMINS can update profiles, mark onboarding READY, manage campus-scoped departments and buildings, update allowlisted settings, inspect subscription plans and view tenant dashboard summaries.

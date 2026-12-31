@@ -49,6 +49,34 @@
   </form>
  </section></div>
 </div>
+<section ev-activities="monthly-form" class="ev-card p-4 mb-3">
+ <p class="small text-secondary">Every active student in the class or batch is billed at the start of each month. Students who join later are billed from the month they join, and billing stops when they leave. Student discounts are taken off automatically.</p>
+ <form ev-activities="monthly-form" data-ev-action="Bill a batch monthly" data-ev-action-key="monthly-form" id="monthly-form" class="row g-2">
+  <div class="col-sm-6"><label for="plan-item" class="form-label">Class / course / batch</label><select id="plan-item" class="form-select" required></select></div>
+  <div class="col-sm-6"><label for="plan-fee" class="form-label">Fee for one month</label><select id="plan-fee" class="form-select" required></select></div>
+  <div class="col-sm-4"><label for="plan-first" class="form-label">First month</label><input id="plan-first" type="month" pattern="[0-9]{4}-[0-9]{2}" placeholder="YYYY-MM" class="form-control" required /></div>
+  <div class="col-sm-4"><label for="plan-last" class="form-label">Last month</label><input id="plan-last" type="month" pattern="[0-9]{4}-[0-9]{2}" placeholder="YYYY-MM" class="form-control" required /></div>
+  <div class="col-sm-4"><label for="plan-due" class="form-label">Due day of the month (1–28)</label><input id="plan-due" type="number" min="1" max="28" step="1" value="5" class="form-control" required /></div>
+  <div class="col-12"><button class="btn btn-primary" type="submit">Start monthly billing</button></div>
+ </form>
+</section>
+<section ev-activities="monthly-plans" class="ev-card p-4 mb-3">
+ <div ev-activities="monthly-plans" data-ev-action="View Monthly batch fees" data-ev-action-key="monthly-plans" class="table-responsive"><table class="table table-sm"><thead><tr><th scope="col">Class / batch</th><th scope="col">Fee</th><th scope="col">Per month</th><th scope="col">Months</th><th scope="col">Due day</th><th scope="col">Status</th><th scope="col">Action</th></tr></thead><tbody id="monthly-plans"></tbody></table></div>
+ <p class="small text-secondary mb-0">Stopping a fee keeps the bills already raised.</p>
+</section>
+<section ev-activities="discount-form" class="ev-card p-4 mb-3">
+ <form ev-activities="discount-form" data-ev-action="Set student discount" data-ev-action-key="discount-form" id="discount-form" class="row g-2">
+  <div class="col-12"><label for="discount-student" class="form-label">Student</label><select id="discount-student" class="form-select" required></select></div>
+  <div class="col-sm-4"><label for="discount-percent" class="form-label">Discount (%)</label><input id="discount-percent" type="number" min="0" max="100" step="0.01" value="0" class="form-control" aria-describedby="discount-help" /></div>
+  <div class="col-sm-8"><label for="discount-reason" class="form-label">Reason (optional)</label><input id="discount-reason" maxlength="160" class="form-control" /></div>
+  <p id="discount-help" class="form-text mb-0">Applies to every new bill of this student. Bills already raised do not change. Use 0 for no discount.</p>
+  <div class="col-12"><button class="btn btn-primary" type="submit">Save discount</button></div>
+ </form>
+</section>
+<section ev-activities="discounts" class="ev-card p-4 mb-3">
+ <ul ev-activities="discounts" data-ev-action="View Student discounts" data-ev-action-key="discounts" id="discounts" class="small"></ul>
+ <p class="small text-secondary mb-0">Students not listed have a 0% discount.</p>
+</section>
 <div ev-activities="payment-form,refund-form,reconcile-form" class="row g-3 mb-3">
  <div ev-activities="payment-form" class="col-lg-6"><section ev-activities="payment-form" class="ev-card p-4 h-100">
 

@@ -43,17 +43,32 @@
     select('assessment', assessments, (a) => catalog.find((x) => x.id === a.subjectId)?.name +
     ' · ' + a.maxMarks + ' marks', 'Select assessment');
     list('assessments', assessments, (a) => (catalog.find((x) => x.id === a.subjectId)?.name || a.subjectId) +
-    ' · ' + a.scheduledOn + ' · ' + a.maxMarks + ' max');
+    ' · ' + a.scheduledOn + ' · ' + a.maxMarks + ' max' + (a.minMarks < 0 ? ' · ' + a.minMarks + ' min' : ''));
     const current = exams.find((e) => e.id === v('exam'));
     $('exam-state') ? $('exam-state').textContent = current ? 'Status: ' + current.status : 'Select an exam' : void 0;
     if (!$('mark-form') && assessments.length && $('assessment')) $('assessment').value = assessments[0].id;
     if (v('assessment')) await loadMarks();else $('mark-list')?.replaceChildren();
+    if ($('rank-rows')) await loadRanks(current);
     if (current?.status === 'PUBLISHED') {
       const analytics = await request(current.id + '/analytics');
       $('analytics') ? $('analytics').textContent = 'Students ' + analytics.students +
       ' · Average ' + analytics.averagePercentage + '% · Pass ' + analytics.passPercentage +
       '% · Highest ' + analytics.highestPercentage + '% · Lowest ' + analytics.lowestPercentage + '%' : void 0;
     } else $('analytics') ? $('analytics').textContent = 'Result analytics become available after publication.' : void 0;
+  }
+  async function loadRanks(exam) {
+    const published = exam?.status === 'PUBLISHED';
+    const ranks = published ? await request(exam.id + '/ranks') : [];
+    $('rank-message').textContent = !exam ? 'Select a published examination.' :
+    published ? 'Ranked by percentage. Equal scores share a rank.' : 'Ranks become available after publication.';
+    $('rank-rows').replaceChildren(...ranks.map((x) => {
+      const row = document.createElement('tr');
+      for (const text of [x.rank, x.groupRank, x.student + ' (' + x.admissionNumber + ')', x.group,
+      x.total + ' / ' + x.maximum, x.percentage]) {
+        const cell = document.createElement('td');cell.textContent = text;row.append(cell);
+      }
+      return row;
+    }));
   }
   async function loadMarks() {
     const items = v('assessment') ? await request('marks', 'GET', null, { assessmentId: v('assessment') }) : [];
@@ -101,7 +116,8 @@
   bind('assessment-form', () => request('assessments', 'POST', {
     campusId: campus(), examId: v('exam'), academicItemId: v('item'), subjectId: v('subject'),
     scheduledOn: v('exam-date'), startsAt: v('exam-start') || null, durationMinutes: null,
-    maxMarks: Number(v('max')), passMarks: Number(v('pass')), credits: Number(v('credits'))
+    maxMarks: Number(v('max')), passMarks: Number(v('pass')), credits: Number(v('credits')),
+    minMarks: Number(v('min-marks') || 0)
   }));
   bind('mark-form', () => request('marks', 'POST', {
     campusId: campus(), assessmentId: v('assessment'), enrollmentId: v('enrollment'),
