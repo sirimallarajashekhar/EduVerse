@@ -16,6 +16,11 @@ public static class NotificationEndpoints
             await Mark(store,id,ct));
         group.MapPost("/read-all",async (NotificationInboxStore store,CancellationToken ct)=>
             await Mark(store,null,ct));
+        group.MapPost("/email",async (EmailSwitch request,NotificationInboxStore store,CancellationToken ct)=>
+        {
+            try{await store.SetEmailCopies(request.Enabled,ct);return Results.NoContent();}
+            catch(UnauthorizedAccessException){return Results.Forbid();}
+        });
         return app;
     }
 

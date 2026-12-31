@@ -5,7 +5,8 @@ using MySqlConnector;
 namespace EduVerse.Api.Security;
 
 public sealed record InboxItem(Guid Id,string Title,string Body,bool Read,DateTime DeliveredUtc);
-public sealed record Inbox(int Unread,IReadOnlyList<InboxItem> Items);
+/// <summary>EmailCopies is null while the institution has email switched off.</summary>
+public sealed record Inbox(int Unread,IReadOnlyList<InboxItem> Items,bool? EmailCopies);
 
 /// <summary>
 /// The signed-in account's own notifications across its institution's campuses. Tenant and account come
@@ -33,7 +34,30 @@ public sealed class NotificationInboxStore(string connectionString,ITenantContex
         while(await reader.ReadAsync(ct))
             items.Add(new InboxItem(reader.GetGuid(0),reader.GetString(1),reader.GetString(2),
                 reader.GetString(3)=="READ",DateTime.SpecifyKind(reader.GetDateTime(4),DateTimeKind.Utc)));
-        return new Inbox(unread,items);
+        await reader.DisposeAsync();
+        return new Inbox(unread,items,await EmailCopies(db,actor,ct));
+    }
+
+    /// <summary>The caller's own choice about email copies of their notifications.</summary>
+    public async Task SetEmailCopies(bool wanted,CancellationToken ct)
+    {
+        var actor=Actor();
+        await using var db=await Open(ct);
+        await using var save=Command(db,actor,wanted
+            ?"DELETE FROM message_opt_outs WHERE tenant_id=@t AND subject_id=@actor AND channel='EMAIL'"
+            :"INSERT IGNORE INTO message_opt_outs(tenant_id,subject_id,channel,created_utc) VALUES(@t,@actor,'EMAIL',UTC_TIMESTAMP(6))");
+        await save.ExecuteNonQueryAsync(ct);
+    }
+
+    private static async Task<bool?> EmailCopies(MySqlConnection db,TenantIdentity actor,CancellationToken ct)
+    {
+        await using var query=Command(db,actor,"""
+            SELECT NOT EXISTS(SELECT 1 FROM message_opt_outs o
+              WHERE o.tenant_id=@t AND o.subject_id=@actor AND o.channel='EMAIL')
+            FROM messaging_settings s WHERE s.tenant_id=@t AND s.email_enabled=1
+            """);
+        var value=await query.ExecuteScalarAsync(ct);
+        return value is null?null:Convert.ToInt32(value)==1;
     }
 
     /// <summary>Marks one notification, or all of them. False when the one named is not the caller's.</summary>

@@ -8,8 +8,8 @@ namespace EduVerse.Infrastructure.MySql;
 public static class ConversationNotifications
 {
     public const string InsertSql = """
-        INSERT INTO learning_notifications(id,tenant_id,campus_id,recipient_subject,source_id,title,body)
-        SELECT UUID(),@t,@c,member.subject_id,@thread,@title,LEFT(@body,1000)
+        INSERT INTO learning_notifications(id,tenant_id,campus_id,recipient_subject,source_id,title,body,delivered_utc)
+        SELECT UUID(),@t,@c,member.subject_id,@thread,@title,LEFT(@body,1000),UTC_TIMESTAMP(6)
         FROM (
             -- The parent this conversation is with.
             SELECT link.subject_id AS subject_id
