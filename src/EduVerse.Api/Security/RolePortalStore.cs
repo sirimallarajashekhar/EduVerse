@@ -9,6 +9,11 @@ public sealed record PortalResult(Guid ExamId,string Exam,decimal Total,decimal 
 public sealed record PortalTimetable(int DayOfWeek,string Class,string Subject,TimeOnly StartsAt,TimeOnly EndsAt);
 public sealed record PortalAssignment(Guid Id,string Title,string Instructions,DateTime DueUtc,decimal MaximumScore);
 public sealed record PortalNotice(string Title,string Body,DateTime PublishedUtc);
+/// <summary>Paid is net of refunds. NextDue is the first installment still to pay; Overdue is the part past its due date.</summary>
+public sealed record PortalFee(Guid Id,string Fee,string? BillingMonth,string Group,decimal Amount,decimal Discount,decimal Paid,
+    decimal Balance,DateOnly? NextDueOn,decimal NextDueAmount,decimal Overdue);
+public sealed record PortalReceipt(string ReceiptNumber,string Institution,string Student,string AdmissionNumber,string Fee,
+    decimal Amount,decimal Refunded,string Method,DateTime CollectedUtc);
 public sealed record PortalRoster(Guid StudentId,Guid EnrollmentId,string AdmissionNumber,string GivenName,string FamilyName,Guid? AcademicYearId=null);
 public sealed record PortalLesson(Guid Id,string Title,string Body,string? ResourceUrl,string Status);
 
@@ -168,6 +173,77 @@ public sealed class RolePortalStore(string connectionString,ITenantContext conte
         await using var reader=await cmd.ExecuteReaderAsync(ct);
         while(await reader.ReadAsync(ct))
             list.Add(new PortalNotice(reader.GetString(0),reader.GetString(1),reader.GetDateTime(2)));
+        return list;
+    }
+    public async Task<IReadOnlyList<PortalFee>?> Fees(Guid campus,Guid student,string relation,CancellationToken ct)
+    {
+        await using var db=await OpenOwned(campus,student,relation,ct);
+        if(db is null)return null;
+        var actor=await Actor(ct);var list=new List<PortalFee>();
+        await using var cmd=new MySqlCommand("""
+            SELECT c.id,f.title,c.billing_month,g.display_name,c.gross_amount,c.concession_amount,i.due_on,i.amount,
+              COALESCE((SELECT SUM(p.amount) FROM finance_payments p WHERE p.installment_id=i.id),0)
+              -COALESCE((SELECT SUM(r.amount) FROM finance_refunds r JOIN finance_payments p ON p.id=r.payment_id
+                WHERE p.installment_id=i.id),0)
+            FROM finance_student_charges c
+            JOIN finance_fee_structures f ON f.tenant_id=c.tenant_id AND f.campus_id=c.campus_id AND f.id=c.fee_structure_id
+            JOIN student_enrollments e ON e.tenant_id=c.tenant_id AND e.campus_id=c.campus_id AND e.id=c.enrollment_id
+            JOIN academic_catalog g ON g.tenant_id=e.tenant_id AND g.campus_id=e.campus_id AND g.id=e.academic_item_id
+            LEFT JOIN finance_installments i ON i.tenant_id=c.tenant_id AND i.campus_id=c.campus_id AND i.charge_id=c.id
+            WHERE c.tenant_id=@tenant AND c.campus_id=@campus AND c.student_id=@student
+            ORDER BY c.created_utc DESC,c.billing_month DESC,c.id,i.due_on,i.installment_number LIMIT 2000
+            """,db);
+        Add(cmd,("@tenant",actor.Tenant.ToString("D")),("@campus",campus.ToString("D")),
+            ("@student",student.ToString("D")));
+        var today=DateOnly.FromDateTime(DateTime.UtcNow); // Same day boundary as the finance dashboard.
+        await using var reader=await cmd.ExecuteReaderAsync(ct);
+        while(await reader.ReadAsync(ct))
+        {
+            var id=reader.GetGuid(0);
+            if(list.Count==0||list[^1].Id!=id)
+                list.Add(new PortalFee(id,reader.GetString(1),reader.GetString(2)==""?null:reader.GetString(2),reader.GetString(3),
+                    reader.GetDecimal(4),reader.GetDecimal(5),0m,reader.GetDecimal(4)-reader.GetDecimal(5),null,0m,0m));
+            if(reader.IsDBNull(6))continue; // Fully discounted: nothing to pay.
+            var bill=list[^1];var due=DateOnly.FromDateTime(reader.GetDateTime(6));
+            var paid=reader.GetDecimal(8);var unpaid=Math.Max(0m,reader.GetDecimal(7)-paid);
+            bill=bill with {Paid=bill.Paid+paid,Balance=bill.Balance-paid};
+            if(unpaid>0)
+            {
+                if(bill.NextDueOn is null)bill=bill with {NextDueOn=due,NextDueAmount=unpaid};
+                if(due<today)bill=bill with {Overdue=bill.Overdue+unpaid};
+            }
+            list[^1]=bill;
+        }
+        // A concession given later lowers the bill but not its installments, so nothing may exceed the balance.
+        return list.Select(x=>x.Balance<=0?x with {NextDueOn=null,NextDueAmount=0m,Overdue=0m}
+                :x with {NextDueAmount=Math.Min(x.NextDueAmount,x.Balance),Overdue=Math.Min(x.Overdue,x.Balance)})
+            .OrderBy(x=>x.NextDueOn??DateOnly.MaxValue).ToList();
+    }
+    public async Task<IReadOnlyList<PortalReceipt>?> Receipts(Guid campus,Guid student,string relation,CancellationToken ct)
+    {
+        await using var db=await OpenOwned(campus,student,relation,ct);
+        if(db is null)return null;
+        var actor=await Actor(ct);var list=new List<PortalReceipt>();
+        await using var cmd=new MySqlCommand("""
+            SELECT p.receipt_number,t.display_name,CONCAT(s.given_name,' ',s.family_name),s.admission_number,
+              f.title,c.billing_month,p.amount,
+              COALESCE((SELECT SUM(r.amount) FROM finance_refunds r WHERE r.payment_id=p.id),0),p.method,p.collected_utc
+            FROM finance_payments p
+            JOIN finance_student_charges c ON c.tenant_id=p.tenant_id AND c.campus_id=p.campus_id AND c.id=p.charge_id
+            JOIN students s ON s.tenant_id=c.tenant_id AND s.campus_id=c.campus_id AND s.id=c.student_id
+            JOIN finance_fee_structures f ON f.tenant_id=c.tenant_id AND f.campus_id=c.campus_id AND f.id=c.fee_structure_id
+            JOIN tenants t ON t.id=p.tenant_id
+            WHERE p.tenant_id=@tenant AND p.campus_id=@campus AND c.student_id=@student
+            ORDER BY p.collected_utc DESC LIMIT 500
+            """,db);
+        Add(cmd,("@tenant",actor.Tenant.ToString("D")),("@campus",campus.ToString("D")),
+            ("@student",student.ToString("D")));
+        await using var reader=await cmd.ExecuteReaderAsync(ct);
+        while(await reader.ReadAsync(ct))
+            list.Add(new PortalReceipt(reader.GetString(0),reader.GetString(1),reader.GetString(2),reader.GetString(3),
+                reader.GetString(5)==""?reader.GetString(4):reader.GetString(4)+" · "+reader.GetString(5),
+                reader.GetDecimal(6),reader.GetDecimal(7),reader.GetString(8),
+                DateTime.SpecifyKind(reader.GetDateTime(9),DateTimeKind.Utc)));
         return list;
     }
     public async Task<IReadOnlyList<PortalRoster>> TeachingRoster(Guid campus,Guid classId,CancellationToken ct)

@@ -2,16 +2,18 @@
 @{ ViewData["Title"] = ViewData["ActivityTitle"]; }
 <div class="ev-module-workspace" data-activity-page="true" data-activity-base="/portal/student">
 <header class="mb-4"><p class="ev-eyebrow">EduVerse · Student</p><h1 class="h2">@ViewData["ActivityTitle"]</h1>
-<p class="text-secondary">Timetable, daily attendance, assignments and published results for your own linked student profile.</p></header><p><a class="ev-module-home" href="/portal/student">← All student activities</a></p>
+<p class="text-secondary">Timetable, daily attendance, assignments, published results and fees for your own linked student profile.</p></header><p><a class="ev-module-home" href="/portal/student">← All student activities</a></p>
 
 @Html.AntiForgeryToken()
 <section class="ev-card p-3 mb-3" ev-activities="phase23-student-submit,p23-load-work"><label class="form-label" for="p23-campus">Campus</label><select form="phase23-student-submit" class="form-control mb-2" id="p23-campus" required data-record-choice="campus"></select></section><section class="ev-card p-3 mb-3" ev-activities="phase23-student-submit,p23-load-work"><label class="form-label" for="p23-student">Student profile</label><select form="phase23-student-submit" class="form-control mb-2" id="p23-student" required data-record-choice="linked-student"></select></section>
 <div class="ev-card p-4 mb-3"><label for="links" class="form-label">Choose student</label><select id="links" class="form-select"></select></div>
-<div ev-activities="timetable,attendance,results,assignments,notices" class="row g-3">
+<div ev-activities="timetable,attendance,results,assignments,fees,receipts,notices" class="row g-3">
 <div ev-activities="timetable" class="col-lg-6"><section ev-activities="timetable" class="ev-card p-4"><div ev-activities="timetable" data-ev-action="View Timetable" data-ev-action-key="timetable" id="timetable"></div></section></div>
 <div ev-activities="attendance" class="col-lg-6"><section ev-activities="attendance" class="ev-card p-4"><div ev-activities="attendance" data-ev-action="View Attendance" data-ev-action-key="attendance" id="attendance"></div></section></div>
 <div ev-activities="results" class="col-lg-6"><section ev-activities="results" class="ev-card p-4"><div ev-activities="results" data-ev-action="View Published results" data-ev-action-key="results" id="results"></div></section></div>
 <div ev-activities="assignments" class="col-lg-6"><section ev-activities="assignments" class="ev-card p-4"><div ev-activities="assignments" data-ev-action="View Assignments" data-ev-action-key="assignments" id="assignments"></div></section></div>
+<div ev-activities="fees" class="col-12"><section ev-activities="fees" class="ev-card p-4"><div ev-activities="fees" data-ev-action="View Fees due" data-ev-action-key="fees" id="fees"></div></section></div>
+<div ev-activities="receipts" class="col-12"><section ev-activities="receipts" class="ev-card p-4"><div ev-activities="receipts" data-ev-action="View Fee receipts" data-ev-action-key="receipts" id="receipts"></div></section></div>
 <div ev-activities="notices" class="col-12"><section ev-activities="notices" class="ev-card p-4"><div ev-activities="notices" data-ev-action="View Announcements" data-ev-action-key="notices" id="notices"></div></section></div>
 </div><p id="portal-message" role="status" class="mt-3"></p>
 

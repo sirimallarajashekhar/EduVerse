@@ -48,6 +48,15 @@ Apply `database/migrations/026_monthly_fees_and_discounts.sql` before deploying 
 - Suspended or expired institutions are not billed. Missed months are billed when the subscription is active again.
 - A bill raised after its due day is due on the day it is raised.
 
+## Parent and student portals
+Linked parents and students see **Fees due** and **Fee receipts** for their own profile only (see `PHASE22_ROLE_PORTALS.md`).
+Payments are still recorded by the institution.
+
+**Reminders** are off by default. Set `BackgroundJobs:FeeRemindersEnabled=true` on the API to add one to the notification
+bell from 3 days before a payment is due and one when it is overdue. They go to every parent and student account linked
+to the student, between 9 am and 8 pm in India. Payments already more than 7 days overdue are not reminded. If the
+institution has turned on email copies, reminders are emailed too, without the student's name or the amount.
+
 ## Accounting invariants
 - Currency is **INR**. All money is C# decimal, MySQL DECIMAL(18,2); never binary float in accounting.
 - Assignments require an active student enrollment and fee structure from the *same campus, tenant and academic year*. Installments must sum exactly to the fee structure amount.

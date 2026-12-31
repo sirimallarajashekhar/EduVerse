@@ -76,6 +76,20 @@ public static class RolePortalEndpoints
         group.MapGet("/student/{studentId:guid}/notices",async (
             Guid studentId,Guid campusId,RolePortalStore store,CancellationToken ct)=>
             await Owned(()=>store.Notices(campusId,studentId,"SELF",ct)));
+        // Fees also need the institution's plan to include finance.
+        var fees=group.MapGroup("").RequireTenantFeature("finance");
+        fees.MapGet("/parent/children/{studentId:guid}/fees",async (
+            Guid studentId,Guid campusId,RolePortalStore store,CancellationToken ct)=>
+            await Owned(()=>store.Fees(campusId,studentId,"PARENT",ct)));
+        fees.MapGet("/parent/children/{studentId:guid}/receipts",async (
+            Guid studentId,Guid campusId,RolePortalStore store,CancellationToken ct)=>
+            await Owned(()=>store.Receipts(campusId,studentId,"PARENT",ct)));
+        fees.MapGet("/student/{studentId:guid}/fees",async (
+            Guid studentId,Guid campusId,RolePortalStore store,CancellationToken ct)=>
+            await Owned(()=>store.Fees(campusId,studentId,"SELF",ct)));
+        fees.MapGet("/student/{studentId:guid}/receipts",async (
+            Guid studentId,Guid campusId,RolePortalStore store,CancellationToken ct)=>
+            await Owned(()=>store.Receipts(campusId,studentId,"SELF",ct)));
         return app;
     }
 

@@ -18,11 +18,11 @@ Teacher:
 
 Parent:
 - `GET /api/v1/portals/parent/children`
-- `GET /api/v1/portals/parent/children/{studentId}/attendance|results|notices?campusId=...`
+- `GET /api/v1/portals/parent/children/{studentId}/attendance|results|timetable|notices|fees|receipts?campusId=...`
 
 Student:
 - `GET /api/v1/portals/student/me`
-- `GET /api/v1/portals/student/{studentId}/attendance|results|timetable|assignments|notices?campusId=...`
+- `GET /api/v1/portals/student/{studentId}/attendance|results|timetable|assignments|notices|fees|receipts?campusId=...`
 
 Only an active `PARENT` or `SELF` `student_portal_links` relationship allows access to that student's own records. The `student_portal_links` table from migration 019 is reused; this phase has no new schema migration.
 
@@ -44,6 +44,6 @@ Only an active `PARENT` or `SELF` `student_portal_links` relationship allows acc
 
 ## Scope limitation
 - Teachers can create DRAFT lessons for their own assigned class/year/subject. Publishing lessons and assignments remains institution-admin-controlled pending an approval workflow.
-- Parent/student access is read-only; no private message write, assignment submission, document download, or finance access has been opened.
+- Parent/student access is read-only; no document download has been opened. Fees and receipts are view-only for the linked student and need `finance` in the institution's plan.
 - The UI prompts teachers for an existing campus ID; institution campus selection / profile UX can be improved without altering authorization.
 - Class/subject verification at transaction time protects against role scope escalation, but institution operators should audit old timetable assignments and subject provisioning.
