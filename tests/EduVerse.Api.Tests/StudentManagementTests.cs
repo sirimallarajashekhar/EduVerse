@@ -99,10 +99,33 @@ public sealed class StudentManagementTests:IAsyncLifetime
         Assert.Equal(HttpStatusCode.Created,register.StatusCode);
         var student=await register.Content.ReadFromJsonAsync<StudentRecord>();
         Assert.NotNull(student);
-        Assert.StartsWith("EV-",student.AdmissionNumber);
+        Assert.Matches("^20[0-9]{2}0001$",student.AdmissionNumber);
         using var duplicate=await admin.PostAsJsonAsync("/api/v1/students",
             new StudentCreate(campusA,receipt.RequestId,"Ravi","Kumar",new DateOnly(2016,7,4)));
         Assert.Equal(HttpStatusCode.NotFound,duplicate.StatusCode);
+    }
+
+    [Fact]
+    public async Task AdmissionNumbersAreShortNumericAndNeverRepeatWhenRegisteredTogether()
+    {
+        if(host is null)return;
+        using var admin=await ClientAsync();
+        async Task<string> Register()
+        {
+            using var response=await admin.PostAsJsonAsync("/api/v1/students",
+                new StudentCreate(campusA,null,"Asha","Rao",new DateOnly(2016,7,4)));
+            Assert.Equal(HttpStatusCode.Created,response.StatusCode);
+            return (await response.Content.ReadFromJsonAsync<StudentRecord>())!.AdmissionNumber;
+        }
+        var numbers=await Task.WhenAll(Enumerable.Range(0,12).Select(_=>Register()));
+        Assert.All(numbers,number=>Assert.Matches("^20[0-9]{6}$",number));
+        Assert.Equal(Enumerable.Range(1,12),numbers.Select(number=>int.Parse(number[4..])).Order());
+
+        // A registration that fails must not use up a number.
+        using var refused=await admin.PostAsJsonAsync("/api/v1/students",
+            new StudentCreate(campusA,Guid.NewGuid(),"Asha","Rao",new DateOnly(2016,7,4)));
+        Assert.Equal(HttpStatusCode.NotFound,refused.StatusCode);
+        Assert.EndsWith("0013",await Register());
     }
 
     [Fact]
