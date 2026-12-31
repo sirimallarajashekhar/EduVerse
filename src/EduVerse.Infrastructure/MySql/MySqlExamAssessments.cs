@@ -34,23 +34,23 @@ public sealed partial class MySqlExamStore
   var id=Guid.NewGuid();
   await using var cmd=new MySqlCommand("""
    INSERT INTO exam_assessments(id,tenant_id,campus_id,exam_id,academic_item_id,subject_id,
-    scheduled_on,starts_at,duration_minutes,max_marks,pass_marks,credits)
-   VALUES(@id,@t,@c,@exam,@item,@subject,@date,@start,@duration,@max,@pass,@credits)
+    scheduled_on,starts_at,duration_minutes,max_marks,pass_marks,credits,min_marks)
+   VALUES(@id,@t,@c,@exam,@item,@subject,@date,@start,@duration,@max,@pass,@credits,@min)
    """,db,tx);
   Add(cmd,("@id",Id(id)),("@t",Id(tenant)),("@c",Id(req.CampusId)),("@exam",Id(req.ExamId)),
    ("@item",Id(req.AcademicItemId)),("@subject",Id(req.SubjectId)),("@date",Date(req.ScheduledOn)),
    ("@start",req.StartsAt?.ToTimeSpan()),("@duration",req.DurationMinutes),
-   ("@max",req.MaxMarks),("@pass",req.PassMarks),("@credits",req.Credits));
+   ("@max",req.MaxMarks),("@pass",req.PassMarks),("@credits",req.Credits),("@min",req.MinMarks));
   await cmd.ExecuteNonQueryAsync(ct);await tx.CommitAsync(ct);
   return new AssessmentRecord(id,req.ExamId,req.AcademicItemId,req.SubjectId,
-   req.ScheduledOn,req.MaxMarks,req.PassMarks,req.Credits);
+   req.ScheduledOn,req.MaxMarks,req.PassMarks,req.Credits,req.MinMarks);
  }
  public async Task<IReadOnlyList<AssessmentRecord>> AssessmentsAsync(Guid tenant,Guid campus,Guid exam,CancellationToken ct)
  {
   var list=new List<AssessmentRecord>();
   await using var db=Connect();await db.OpenAsync(ct);
   await using var cmd=new MySqlCommand("""
-   SELECT id,exam_id,academic_item_id,subject_id,scheduled_on,max_marks,pass_marks,credits
+   SELECT id,exam_id,academic_item_id,subject_id,scheduled_on,max_marks,pass_marks,credits,min_marks
    FROM exam_assessments WHERE tenant_id=@t AND campus_id=@c AND exam_id=@exam
    ORDER BY scheduled_on,subject_id LIMIT 200
    """,db);
@@ -58,16 +58,16 @@ public sealed partial class MySqlExamStore
   await using var r=await cmd.ExecuteReaderAsync(ct);
   while(await r.ReadAsync(ct))list.Add(new AssessmentRecord(r.GetGuid(0),r.GetGuid(1),
    r.GetGuid(2),r.GetGuid(3),DateOnly.FromDateTime(r.GetDateTime(4)),
-   r.GetDecimal(5),r.GetDecimal(6),r.GetDecimal(7)));
+   r.GetDecimal(5),r.GetDecimal(6),r.GetDecimal(7),r.GetDecimal(8)));
   return list;
  }
  public async Task<MarkRecord?> EnterMarkAsync(Guid tenant,Guid actor,MarkCreate req,CancellationToken ct)
  {
   await using var db=Connect();await db.OpenAsync(ct);await using var tx=await db.BeginTransactionAsync(ct);
   Guid exam;
-  decimal max;
+  decimal max,min;
   await using(var assessment=new MySqlCommand("""
-   SELECT a.exam_id,a.max_marks FROM exam_assessments a
+   SELECT a.exam_id,a.max_marks,a.min_marks FROM exam_assessments a
     JOIN examinations e ON e.id=a.exam_id AND e.tenant_id=a.tenant_id AND e.campus_id=a.campus_id
    WHERE a.id=@assessment AND a.tenant_id=@t AND a.campus_id=@c AND e.status='DRAFT'
    """,db,tx))
@@ -75,7 +75,7 @@ public sealed partial class MySqlExamStore
    Add(assessment,("@assessment",Id(req.AssessmentId)),("@t",Id(tenant)),("@c",Id(req.CampusId)));
    await using var r=await assessment.ExecuteReaderAsync(ct);
    if(!await r.ReadAsync(ct))return null;
-   exam=r.GetGuid(0);max=r.GetDecimal(1);
+   exam=r.GetGuid(0);max=r.GetDecimal(1);min=r.GetDecimal(2);
   }
   await using(var lockExam=new MySqlCommand("""
    SELECT id FROM examinations WHERE id=@exam AND tenant_id=@t AND campus_id=@c AND status='DRAFT' FOR UPDATE
@@ -85,6 +85,7 @@ public sealed partial class MySqlExamStore
    if(await lockExam.ExecuteScalarAsync(ct) is null)return null;
   }
   if(req.Marks>max)throw new ArgumentException("Marks exceed assessment maximum.");
+  if(req.Marks<min)throw new ArgumentException("Marks are below the lowest allowed for this assessment.");
   if(!await Exists(db,tx,"""
    SELECT EXISTS(SELECT 1 FROM student_enrollments en
     JOIN students s ON s.id=en.student_id AND s.tenant_id=en.tenant_id AND s.campus_id=en.campus_id

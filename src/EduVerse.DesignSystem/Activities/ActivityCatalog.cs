@@ -148,6 +148,7 @@ public static class ActivityCatalog
             new("mark-list","View Student marks entry"),
             new("result-view","View result"),
             new("result-download","Download report card"),
+            new("rank-list","View Rank list"),
         }),
         ["reporting"] = new("Campus reports","/admin/reporting", new ActivityLink[]
         {
@@ -199,6 +200,10 @@ public static class ActivityCatalog
             new("fee-form","Create fee"),
             new("fee-list","View Fee structure"),
             new("charge-form","Assign fee"),
+            new("monthly-form","Bill a batch monthly"),
+            new("monthly-plans","View Monthly batch fees"),
+            new("discount-form","Set student discount"),
+            new("discounts","View Student discounts"),
             new("concession-form","Apply concession"),
             new("payment-form","Record payment"),
             new("refund-form","Record refund"),

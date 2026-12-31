@@ -29,14 +29,14 @@ Run `database/migrations/009_exams_results.sql` **after 001–008** using a priv
 
 ## Invariants and calculations
 - All marks use **decimal(8,2)** and C# `decimal`; no floating point or implicit rounding on entry.
-- Present marks must be from zero to assessment maximum; absent marks must be NULL, never a disguised zero. Absence counts as zero for aggregate scores and is a failure even if the passing threshold is zero.
+- Present marks must be from the assessment's lowest possible marks (zero unless negative marking is allowed) to its maximum; absent marks must be NULL, never a disguised zero. Absence counts as zero for aggregate scores and is a failure even if the passing threshold is zero.
 - Grades map the student percentage rounded to two decimals to exactly one configured band. Schemes must cover every hundredth percentage point with no overlap/gap.
 - Percentage = `ROUND(SUM(marks)/SUM(max_marks) × 100, 2)`. GPA = `ROUND(SUM(grade_points × credits)/SUM(credits), 2)`. Passing requires meeting **each** subject's pass mark and attendance/presence.
 - CGPA in this first version is **a simple average of published exam GPAs**, not a full credit-weighted semester transcript CGPA. Universities should configure institution-specific rules before relying on it.
 - An exam cannot be approved without marks for **every active enrolled student** in each assessed class; approval blocks further mark edits and assessment changes. Publication writes result summaries inside one transaction.
 - Result read/download and analytics require PUBLISHED state. These endpoints are currently **administrator-only**, not anonymous/public student results.
 - Subject lines on report cards are read from published subject-level snapshots, rather than recomputed from mutable enrollment state. Student identity fields are still read from the student record.
-- No class rankings are calculated in this phase. Analytics provides averages, pass rates, highest and lowest.
+- Rank lists cover published results, see `TRAINING_INSTITUTIONS.md`. Analytics provides averages, pass rates, highest and lowest.
 
 ## Limitations / hardening
 - School and college grading schemes are configurable, but credit-weighted final college CGPA, semester transcript aggregation, moderation, make-up exams, revaluation, transcript issuance, signed PDF report cards, faculty-specific mark permissions and guardian/student self-service are future phases.

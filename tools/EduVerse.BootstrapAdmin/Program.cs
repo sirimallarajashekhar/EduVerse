@@ -15,7 +15,7 @@ if (string.IsNullOrWhiteSpace(connectionString) ||
     string.IsNullOrWhiteSpace(institution) ||
     string.IsNullOrWhiteSpace(email) ||
     string.IsNullOrWhiteSpace(password) ||
-    kind is not ("School" or "College" or "Mixed"))
+    kind is not ("School" or "College" or "Mixed" or "Training"))
 {
     Console.Error.WriteLine("Missing required EDUVERSE_BOOTSTRAP_* environment configuration.");
     return 1;

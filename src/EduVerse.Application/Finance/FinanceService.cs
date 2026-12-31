@@ -55,6 +55,43 @@ public sealed class FinanceService(IFinanceStore store,ITenantContext context, E
   }
   return await store.AssignAsync(actor.TenantId,input,ct)??throw new FinanceScopeException();
  }
+ /// <summary>Fees are INR only, so months change at midnight in India.</summary>
+ public static DateOnly Today()=>DateOnly.FromDateTime(DateTime.UtcNow.AddMinutes(330));
+ public async Task<StudentDiscount> SetDiscount(StudentDiscountSet input,CancellationToken ct)
+ {
+  var actor=await Admin(ct);Required(input.CampusId);Required(input.StudentId);
+  var percent=input.Percent??0m;
+  if(percent is < 0 or > 100||decimal.Round(percent,2)!=percent)
+   throw new ArgumentException("Discount must be between 0 and 100 percent, with at most 2 decimal places.");
+  return await store.SetDiscountAsync(actor.TenantId,Guid.Parse(actor.SubjectId),input.CampusId,input.StudentId,
+   percent,Text(input.Reason,160,false),ct)??throw new FinanceScopeException();
+ }
+ public async Task<IReadOnlyList<StudentDiscount>> Discounts(Guid campus,CancellationToken ct)
+ {
+  var actor=await Admin(ct);return await store.DiscountsAsync(actor.TenantId,Required(campus),ct);
+ }
+ public async Task<MonthlyPlanCreated> CreateMonthlyPlan(MonthlyPlanCreate input,CancellationToken ct)
+ {
+  var actor=await Admin(ct);Required(input.CampusId);Required(input.AcademicItemId);Required(input.FeeStructureId);
+  static DateOnly Month(string? value)=>DateOnly.TryParseExact((value??"")+"-01","yyyy-MM-dd",
+    System.Globalization.CultureInfo.InvariantCulture,System.Globalization.DateTimeStyles.None,out var month)
+   ?month:throw new ArgumentException("Months must be written as YYYY-MM.");
+  var first=Month(input.FirstMonth);var last=Month(input.LastMonth);
+  if(last<first)throw new ArgumentException("The last month cannot be before the first month.");
+  if(input.DueDay is < 1 or > 28)throw new ArgumentException("Due day must be between 1 and 28.");
+  var id=await store.CreateMonthlyPlanAsync(actor.TenantId,Guid.Parse(actor.SubjectId),input.CampusId,
+   input.AcademicItemId,input.FeeStructureId,first,last,input.DueDay,ct)??throw new FinanceScopeException();
+  return new MonthlyPlanCreated(id,await store.BillPlanAsync(id,Today(),ct));
+ }
+ public async Task<IReadOnlyList<MonthlyPlan>> MonthlyPlans(Guid campus,CancellationToken ct)
+ {
+  var actor=await Admin(ct);return await store.MonthlyPlansAsync(actor.TenantId,Required(campus),ct);
+ }
+ public async Task StopMonthlyPlan(Guid campus,Guid plan,CancellationToken ct)
+ {
+  var actor=await Admin(ct);
+  if(!await store.StopMonthlyPlanAsync(actor.TenantId,Required(campus),Required(plan),ct))throw new FinanceScopeException();
+ }
  public async Task<IReadOnlyList<ChargeRecord>> Charges(Guid campus,CancellationToken ct)
  {
   var actor=await reader.RequireAsync("finance.read",campus,ct);return await store.ChargesAsync(actor.TenantId,Required(campus),ct);

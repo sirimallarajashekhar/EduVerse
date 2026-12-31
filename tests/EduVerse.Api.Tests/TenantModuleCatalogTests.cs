@@ -5,6 +5,15 @@ namespace EduVerse.Api.Tests;
 public sealed class TenantModuleCatalogTests
 {
     [Fact]
+    public void TrainingCentreExcludesAdvancedCollegeAndDescribesBatches()
+    {
+        var modules=TenantModuleCatalog.ForAdmin("Training",new[]{"core","academics","college"});
+        Assert.DoesNotContain(modules,x=>x.Id=="college");
+        Assert.Contains("batches",Assert.Single(modules,x=>x.Id=="academics").Description);
+        Assert.Throws<ArgumentException>(()=>TenantModuleCatalog.ForAdmin("Unknown",Array.Empty<string>()));
+    }
+
+    [Fact]
     public void RestrictedFeaturesShowCoreAcademicsAndLockAdvancedFeatures()
     {
         var modules=TenantModuleCatalog.ForAdmin("School",new[]{"core","academics"});

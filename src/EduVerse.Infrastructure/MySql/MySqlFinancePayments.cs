@@ -152,7 +152,7 @@ public sealed partial class MySqlFinanceStore
   await using var db=Connect();await db.OpenAsync(ct);
   await using var cmd=new MySqlCommand("""
    SELECT p.receipt_number,t.display_name,CONCAT(s.given_name,' ',s.family_name),
-     s.admission_number,f.title,p.amount,f.currency,p.collected_utc,p.method,p.external_reference
+     s.admission_number,f.title,p.amount,f.currency,p.collected_utc,p.method,p.external_reference,c.billing_month
    FROM finance_payments p
    JOIN finance_student_charges c ON c.id=p.charge_id AND c.tenant_id=p.tenant_id AND c.campus_id=p.campus_id
    JOIN students s ON s.id=c.student_id AND s.tenant_id=c.tenant_id AND s.campus_id=c.campus_id
@@ -164,7 +164,7 @@ public sealed partial class MySqlFinanceStore
   await using var r=await cmd.ExecuteReaderAsync(ct);
   if(!await r.ReadAsync(ct))return null;
   return new ReceiptRecord(r.GetString(0),r.GetString(1),r.GetString(2),r.GetString(3),
-   r.GetString(4),r.GetDecimal(5),r.GetString(6),DateTime.SpecifyKind(r.GetDateTime(7),DateTimeKind.Utc),
+   r.GetString(10)==""?r.GetString(4):r.GetString(4)+" · "+r.GetString(10),r.GetDecimal(5),r.GetString(6),DateTime.SpecifyKind(r.GetDateTime(7),DateTimeKind.Utc),
    r.GetString(8),r.IsDBNull(9)?null:r.GetString(9));
  }
 }

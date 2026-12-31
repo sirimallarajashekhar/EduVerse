@@ -76,6 +76,9 @@ public sealed class ExamService(IExamStore store,ITenantContext context, EduVers
   var max=Number(input.MaxMarks,999999.99m,false);
   var pass=Number(input.PassMarks,max);
   var credits=Number(input.Credits,50,false);
+  // Negative marking is opt-in: zero, or a negative lower limit no further from zero than the maximum.
+  if(input.MinMarks>0)throw new ArgumentException("Lowest possible marks must be zero or negative.");
+  Number(-input.MinMarks,max);
   return await store.AddAssessmentAsync(actor.TenantId,input with {MaxMarks=max,PassMarks=pass,Credits=credits},ct)
    ??throw new ExamScopeException();
  }
@@ -88,7 +91,7 @@ public sealed class ExamService(IExamStore store,ITenantContext context, EduVers
   var actor=await reader.RequireAsync("exams.manage",input.CampusId,ct);Id(input.CampusId);Id(input.AssessmentId);Id(input.EnrollmentId);
   if(input.IsAbsent&&input.Marks.HasValue||!input.IsAbsent&&!input.Marks.HasValue)
    throw new ArgumentException("Absent students have no numeric marks; present students require marks.");
-  if(input.Marks.HasValue)Number(input.Marks.Value,999999.99m);
+  if(input.Marks.HasValue)Number(Math.Abs(input.Marks.Value),999999.99m); // The store applies this assessment's limits.
   return await store.EnterMarkAsync(actor.TenantId,Guid.Parse(actor.SubjectId),input,ct)
    ??throw new ExamScopeException();
  }
@@ -114,6 +117,11 @@ public sealed class ExamService(IExamStore store,ITenantContext context, EduVers
   var actor=await reader.RequireAsync("exams.read",campus,ct);
   return await store.AnalyticsAsync(actor.TenantId,Id(campus),Id(exam),ct)
    ??throw new ExamScopeException();
+ }
+ public async Task<IReadOnlyList<ExamRank>> Ranks(Guid campus,Guid exam,CancellationToken ct)
+ {
+  var actor=await Admin(ct);
+  return await store.RanksAsync(actor.TenantId,Id(campus),Id(exam),ct);
  }
  public async Task<CgpaRecord> Cgpa(Guid campus,Guid student,CancellationToken ct)
  {

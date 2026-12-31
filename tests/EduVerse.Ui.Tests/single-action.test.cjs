@@ -127,3 +127,79 @@ test('Promotion submits its own destination fields without an enrollment form',a
  assert.equal(doc.getElementById('enroll-form'),null);assert.equal(doc.getElementById('target-campus'),null);
  dom.window.close();
 });
+async function openActivity(view,script,url,key,routeKey,fixed,responses){
+ const projected=project(fs.readFileSync(path.join(repo,'src/EduVerse.Web/Views',view),'utf8'),key,routeKey,fixed);
+ const html=projected.serialize();projected.window.close();
+ const dom=new JSDOM(html,{url:'https://eduverse.test'+url,runScripts:'outside-only'}),w=dom.window,calls=[],confirms=[];
+ w.confirm=text=>{confirms.push(text);return true;};
+ w.fetch=async(target,options={})=>{
+  calls.push({url:String(target),options});
+  const match=responses.find(([part])=>String(target).includes(part));
+  return {ok:true,status:options.method==='POST'?204:200,json:async()=>match?match[1]:[]};
+ };
+ w.eval(fs.readFileSync(path.join(repo,'src/EduVerse.Web/wwwroot/js',script),'utf8'));
+ const settle=()=>new Promise(resolve=>setTimeout(resolve,20));await settle();
+ return {dom,w,doc:w.document,calls,confirms,settle};
+}
+test('Withdrawing asks which course only when a student has several',async()=>{
+ const enrollments=[{id:'e1',academicItemId:'i1',academicYearId:'y1',status:'ACTIVE'},{id:'e2',academicItemId:'i2',academicYearId:'y1',status:'ACTIVE'}];
+ const responses=[['/enrollments',enrollments],['campuses',[{id:'c1',name:'Main',code:'MAIN'}]],['/guardians',[]],['/documents',[]],['/applications',[]],
+  ['academic/years',[{id:'y1',name:'2026-27'}]],['academic/catalog',[{id:'i1',kind:'BATCH',name:'Abacus L1'},{id:'i2',kind:'BATCH',name:'Vedic L1'}]],
+  ['/bff/students?',[{id:'s1',givenName:'Asha',familyName:'Rao',admissionNumber:'EV-1',status:'ACTIVE'}]]];
+ const page=await openActivity('StudentAdmin/Index.cshtml','student-admin.js','/admin/students/activities/withdraw-student','lifecycle-form','withdraw-student',{field:'lifecycle-action',value:'WITHDRAW'},responses);
+ const {doc,w}=page,student=doc.getElementById('student'),field=doc.getElementById('lifecycle-enrollment-field');
+ assert.equal(field.hidden,true);
+ student.value='s1';student.dispatchEvent(new w.Event('change'));await page.settle();
+ assert.equal(field.hidden,false);
+ doc.getElementById('lifecycle-enrollment').value='e2';
+ doc.getElementById('lifecycle-form').dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true}));await page.settle();
+ assert.match(page.confirms[0],/Vedic L1/);
+ assert.equal(JSON.parse(page.calls.find(call=>call.options.method==='POST').options.body).enrollmentId,'e2');
+ enrollments.pop();student.dispatchEvent(new w.Event('change'));await page.settle();
+ assert.equal(field.hidden,true);
+ page.dom.window.close();
+});
+test('Rank list loads for a published examination',async()=>{
+ const page=await openActivity('ExamAdmin/Index.cshtml','exam-admin.js','/admin/exams/activities/rank-list','rank-list','rank-list',null,
+  [['/ranks',[{rank:1,groupRank:1,enrollmentId:'e1',student:'Asha Rao',admissionNumber:'EV-1',group:'JEE Morning',total:240,maximum:300,percentage:80}]],
+   ['/analytics',{students:1}],['/assessments',[]],['campuses',[{id:'c1',name:'Main',code:'MAIN'}]],
+   ['/bff/exams/?',[{id:'x1',code:'MOCK-1',title:'JEE Mock 1',status:'PUBLISHED'}]]]);
+ const {doc,w}=page,exam=doc.getElementById('exam');
+ assert.equal(doc.getElementById('rank-rows').children.length,0);
+ exam.value='x1';exam.dispatchEvent(new w.Event('change'));await page.settle();
+ assert.deepEqual([...doc.querySelectorAll('#rank-rows td')].map(cell=>cell.textContent),['1','1','Asha Rao (EV-1)','JEE Morning','240 / 300','80']);
+ page.dom.window.close();
+});
+const financeData=[['academic/years',[]],['academic/catalog',[{id:'b1',kind:'BATCH',name:'JEE Morning'},{id:'p1',kind:'PROGRAM',name:'JEE'}]],
+ ['/enrollments',[]],['/bff/students?',[{id:'s1',givenName:'Asha',familyName:'Rao',admissionNumber:'EV-1',status:'ACTIVE'},{id:'s2',givenName:'Bala',familyName:'Rao',admissionNumber:'EV-2',status:'ACTIVE'}]],
+ ['campuses',[{id:'c1',name:'Main',code:'MAIN'}]],['finance/fees',[{id:'f1',title:'Monthly',amount:1000}]],
+ ['finance/discounts',[{studentId:'s1',student:'Asha Rao',admissionNumber:'EV-1',percent:10,reason:'Sibling'}]],
+ ['finance/dashboard',{}],['finance/payments',[]],
+ ['finance/charges',[{id:'x1',student:'Asha Rao',fee:'Monthly',billingMonth:'2026-12',balance:900},{id:'x2',student:'Asha Rao',fee:'Monthly',billingMonth:'2026-11',balance:0}]],
+ ['finance/monthly-plans',[{id:'m1',group:'JEE Morning',fee:'Monthly',amount:1000,firstMonth:'2026-06',lastMonth:'2027-05',dueDay:5,isActive:true}]]];
+const financePage=key=>openActivity('FinanceAdmin/Index.cshtml','finance-admin.js','/admin/finance/activities/'+key,key,key,null,financeData);
+test('Student discount shows the saved value and falls back to 0%',async()=>{
+ const page=await financePage('discount-form'),{doc,w}=page;await page.settle();
+ const student=doc.getElementById('discount-student'),percent=doc.getElementById('discount-percent');
+ student.value='s1';student.dispatchEvent(new w.Event('change'));assert.equal(percent.value,'10');
+ student.value='s2';student.dispatchEvent(new w.Event('change'));assert.equal(percent.value,'0');
+ percent.value='';
+ doc.getElementById('discount-form').dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true}));await page.settle();
+ const body=JSON.parse(page.calls.find(call=>call.options.method==='POST').options.body);
+ assert.equal(body.studentId,'s2');assert.equal(body.percent,0);
+ page.dom.window.close();
+});
+test('Monthly billing offers batches and can be stopped',async()=>{
+ const form=await financePage('monthly-form');await form.settle();
+ assert.deepEqual([...form.doc.querySelectorAll('#plan-item option')].map(x=>x.value),['','b1']);
+ form.dom.window.close();
+ const page=await financePage('monthly-plans');await page.settle();
+ page.doc.querySelector('#monthly-plans button').click();await page.settle();
+ assert.equal(page.calls.find(call=>call.options.method==='POST').url,'/bff/finance/monthly-plans/m1/stop?campusId=c1');
+ page.dom.window.close();
+});
+test('Payments list unpaid bills by student and month',async()=>{
+ const page=await financePage('payment-form');await page.settle();
+ assert.deepEqual([...page.doc.querySelectorAll('#payment-charge option')].slice(1).map(x=>x.textContent),['Asha Rao · Monthly · 2026-12 · ₹900.00']);
+ page.dom.window.close();
+});

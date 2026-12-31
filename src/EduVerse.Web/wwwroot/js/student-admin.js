@@ -15,7 +15,11 @@
     const response = await fetch('/bff/students' + path, {
       method, headers, ...(body ? { body: form ? body : JSON.stringify(body) } : {})
     });
-    if (!response.ok) throw Error('Request failed (' + response.status + ').');
+    if (!response.ok) {
+      const problem = await response.json().catch(() => null);
+      throw Error(Object.values(problem?.errors || {}).flat()[0] || problem?.message ||
+      'Request failed (' + response.status + ').');
+    }
     return response.status === 204 ? null : response.json();
   }
   async function get(url) {
@@ -43,7 +47,8 @@
   }
   async function refreshStudentDetails() {
     const id = student(),campusId = campus();
-    ['guardians', 'enrollments', 'documents'].forEach((name) => $(name)?.replaceChildren());
+    ['guardians', 'enrollments', 'documents', 'lifecycle-enrollment'].forEach((name) => $(name)?.replaceChildren());
+    if ($('lifecycle-enrollment-field')) $('lifecycle-enrollment-field').hidden = true;
     if (!id) return;
     const selected = students.find((s) => s.id === id);
     $('student-detail') ? $('student-detail').textContent = selected ? selected.admissionNumber + ' · ' + selected.status : '' : void 0;
@@ -53,7 +58,13 @@
     call('/' + id + '/documents?campusId=' + campusId)]
     );
     list('guardians', guardians, (g) => g.fullName + ' · ' + g.relationship + (g.isPrimary ? ' (primary)' : ''));
-    list('enrollments', enrollments, (e) => e.status + ' · ' + e.academicYearId + ' · ' + e.academicItemId);
+    const placement = (e) => (items.find((i) => i.id === e.academicItemId)?.name || e.academicItemId) + ' · ' +
+    (years.find((y) => y.id === e.academicYearId)?.name || e.academicYearId);
+    list('enrollments', enrollments, (e) => e.status + ' · ' + placement(e));
+    // Only a student with several active enrollments needs to say which one to move or end.
+    const active = enrollments.filter((e) => e.status === 'ACTIVE');
+    select('lifecycle-enrollment', active, placement, 'All courses and batches');
+    if ($('lifecycle-enrollment-field')) $('lifecycle-enrollment-field').hidden = active.length < 2;
     const host = $('documents');
     for (const d of documents) {
       const row = document.createElement('tr');
@@ -109,7 +120,7 @@
     select('student', students, (s) => s.givenName + ' ' + s.familyName + ' · ' + s.admissionNumber, 'Select a student');
     select('enroll-year', years, (y) => y.name, 'Select year');
     select('promote-year', years, (y) => y.name, 'Select destination year');
-    select('promote-item', items.filter((i) => ['GRADE', 'CLASS', 'SECTION'].includes(i.kind)), (i) => i.kind + ' — ' + i.name, 'Select destination');
+    select('promote-item', items.filter((i) => ['GRADE', 'CLASS', 'SECTION', 'COURSE', 'BATCH'].includes(i.kind)), (i) => i.kind + ' — ' + i.name, 'Select destination');
     select('enroll-item', items.filter((i) => ['GRADE', 'CLASS', 'SECTION', 'COURSE', 'BATCH'].includes(i.kind)),
     (i) => i.kind + ' · ' + i.name, 'Select class or course');
     await refreshStudentDetails();
@@ -159,12 +170,15 @@
     e.preventDefault();run(async () => {
       if (!student()) throw Error('Select a student.');
       const action = val('lifecycle-action');
-      if (!confirm('Confirm ' + action.toLowerCase() + ' for the selected student?')) return;
+      const field = $('lifecycle-enrollment-field');
+      const scope = field && !field.hidden ? ' (' + $('lifecycle-enrollment').selectedOptions[0].textContent + ')' : '';
+      if (!confirm('Confirm ' + action.toLowerCase() + ' for the selected student' + scope + '?')) return;
       await call('/' + student() + '/lifecycle?campusId=' + campus(), 'POST', {
         action, targetCampusId: action === 'TRANSFER' ? val('target-campus') : null,
         academicYearId: action === 'PROMOTE' ? val('promote-year') : null,
         academicItemId: action === 'PROMOTE' ? val('promote-item') : null,
-        reason: val('lifecycle-reason') || null
+        reason: val('lifecycle-reason') || null,
+        enrollmentId: action === 'TRANSFER' ? null : val('lifecycle-enrollment') || null
       });await refresh();
     });
   });

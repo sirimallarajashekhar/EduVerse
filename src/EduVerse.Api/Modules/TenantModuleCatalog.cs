@@ -1,4 +1,5 @@
 using EduVerse.Contracts;
+using EduVerse.Domain;
 
 namespace EduVerse.Api.Modules;
 
@@ -23,7 +24,14 @@ public static class TenantModuleCatalog
         new("ams","Asset Management","/ams","ams","Assets, inventory and maintenance"),
         new("hrms","Human Resources","/hrms","hrms","Employees, leave and payroll")
     ];
-    /// <summary>Discover every defined school/college module without claiming tenant access.</summary>
+    // Coaching and training centres work with programs and batches rather than grades and sections.
+    private static readonly IReadOnlyDictionary<string,string> TrainingDescriptions=new Dictionary<string,string>(StringComparer.Ordinal)
+    {
+        ["academics"]="Programs, courses, batches and subjects",
+        ["attendance"]="Batch attendance and schedules",
+        ["exams"]="Tests, negative marking, ranks and results"
+    };
+    /// <summary>Discover every defined module without claiming tenant access.</summary>
     public static IReadOnlyList<TenantModule> ForPlatformOverview() =>
         Catalog.Select(x=>new TenantModule(x.Id,x.Name,x.Route,x.Description,
             x.Feature,false,"Select an institution to inspect subscription and access"))
@@ -32,13 +40,15 @@ public static class TenantModuleCatalog
     public static IReadOnlyList<TenantModule> ForAdmin(string kind,IReadOnlyCollection<string> features)
     {
         ArgumentNullException.ThrowIfNull(features);
-        if(kind is not ("School" or "College" or "Mixed"))
+        if(!InstitutionKinds.IsValid(kind))
             throw new ArgumentException("Invalid institution type.",nameof(kind));
-        return Catalog.Where(x=>!x.CollegeOnly || kind is "College" or "Mixed")
+        return Catalog.Where(x=>!x.CollegeOnly || InstitutionKinds.HasCollege(kind))
             .Select(x=>
             {
                 var enabled=features.Contains(x.Feature);
-                return new TenantModule(x.Id,x.Name,x.Route,x.Description,x.Feature,enabled,
+                var description=kind==InstitutionKinds.Training
+                    ? TrainingDescriptions.GetValueOrDefault(x.Id,x.Description) : x.Description;
+                return new TenantModule(x.Id,x.Name,x.Route,description,x.Feature,enabled,
                     enabled?null:"Not included in the active subscription");
             }).ToArray();
     }

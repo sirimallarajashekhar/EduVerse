@@ -1,5 +1,6 @@
 using EduVerse.Application.Administration;
 using EduVerse.Application.Tenancy;
+using EduVerse.Domain;
 
 namespace EduVerse.Api.Security;
 
@@ -24,7 +25,7 @@ public static class TenantFeatureGate
             // Always check current active membership and tenant status; never trust submitted tenant IDs.
             var institution=await institutions.GetAccessibleInstitutionAsync(actor,context.HttpContext.RequestAborted);
             if(institution is null) return Results.Forbid();
-            if(collegeOnly && institution.Kind is not ("College" or "Mixed")) return Results.Forbid();
+            if(collegeOnly && !InstitutionKinds.HasCollege(institution.Kind)) return Results.Forbid();
 
             // SubscriptionAsync returns an empty feature set when expired, cancelled or suspended.
             var status=await subscriptions.SubscriptionAsync(actor.TenantId,context.HttpContext.RequestAborted);

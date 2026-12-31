@@ -139,30 +139,9 @@ public sealed partial class MySqlFinanceStore(string connectionString):IFinanceS
   }
   if(req.Installments.Sum(x=>x.Amount)!=amount)
    throw new FinanceConflictException("Installments must sum exactly to the assigned fee.");
-  var id=Guid.NewGuid();
-  await using(var insert=new MySqlCommand("""
-   INSERT INTO finance_student_charges
-    (id,tenant_id,campus_id,student_id,enrollment_id,fee_structure_id,gross_amount)
-   VALUES(@id,@tenant,@campus,@student,@enrollment,@fee,@amount)
-   """,db,tx))
-  {
-   Add(insert,("@id",Id(id)),("@tenant",Id(tenant)),("@campus",Id(req.CampusId)),
-    ("@student",Id(student)),("@enrollment",Id(req.EnrollmentId)),
-    ("@fee",Id(req.FeeStructureId)),("@amount",amount));
-   await insert.ExecuteNonQueryAsync(ct);
-  }
-  foreach(var i in req.Installments)
-  {
-   await using var cmd=new MySqlCommand("""
-    INSERT INTO finance_installments(id,tenant_id,campus_id,charge_id,installment_number,due_on,amount)
-    VALUES(@id,@tenant,@campus,@charge,@number,@due,@amount)
-    """,db,tx);
-   Add(cmd,("@id",Id(Guid.NewGuid())),("@tenant",Id(tenant)),("@campus",Id(req.CampusId)),
-    ("@charge",Id(id)),("@number",i.Number),("@due",i.DueOn.ToDateTime(TimeOnly.MinValue)),("@amount",i.Amount));
-   await cmd.ExecuteNonQueryAsync(ct);
-  }
+  var (id,discount)=await InsertCharge(db,tx,tenant,req.CampusId,student,req.EnrollmentId,req.FeeStructureId,amount,"",req.Installments,ct);
   await tx.CommitAsync(ct);
-  return new ChargeRecord(id,req.CampusId,student,req.EnrollmentId,req.FeeStructureId,amount,0,0,0,amount);
+  return new ChargeRecord(id,req.CampusId,student,req.EnrollmentId,req.FeeStructureId,amount,discount,0,0,amount-discount);
  }
  public async Task<IReadOnlyList<ChargeRecord>> ChargesAsync(Guid tenant,Guid campus,CancellationToken ct)
  {
@@ -171,10 +150,15 @@ public sealed partial class MySqlFinanceStore(string connectionString):IFinanceS
   await using var cmd=new MySqlCommand("""
    SELECT c.id,c.campus_id,c.student_id,c.enrollment_id,c.fee_structure_id,
      c.gross_amount,c.concession_amount,
-     COALESCE((SELECT SUM(p.amount) FROM finance_payments p WHERE p.charge_id=c.id),0),
-     COALESCE((SELECT SUM(r.amount) FROM finance_refunds r JOIN finance_payments p ON p.id=r.payment_id WHERE p.charge_id=c.id),0)
-   FROM finance_student_charges c WHERE c.tenant_id=@tenant AND c.campus_id=@campus
-   ORDER BY c.created_utc DESC LIMIT 250
+     COALESCE((SELECT SUM(p.amount) FROM finance_payments p WHERE p.charge_id=c.id),0) AS paid,
+     COALESCE((SELECT SUM(r.amount) FROM finance_refunds r JOIN finance_payments p ON p.id=r.payment_id WHERE p.charge_id=c.id),0) AS refunded,
+     CONCAT(s.given_name,' ',s.family_name),f.title,c.billing_month
+   FROM finance_student_charges c
+   JOIN students s ON s.id=c.student_id AND s.tenant_id=c.tenant_id AND s.campus_id=c.campus_id
+   JOIN finance_fee_structures f ON f.id=c.fee_structure_id AND f.tenant_id=c.tenant_id AND f.campus_id=c.campus_id
+   WHERE c.tenant_id=@tenant AND c.campus_id=@campus
+   -- Unpaid bills first, so monthly billing never pushes one off the list.
+   ORDER BY (SELECT c.gross_amount-c.concession_amount-paid+refunded)>0 DESC,c.created_utc DESC,c.billing_month DESC LIMIT 5000
    """,db);
   Add(cmd,("@tenant",Id(tenant)),("@campus",Id(campus)));
   await using var r=await cmd.ExecuteReaderAsync(ct);
@@ -183,7 +167,8 @@ public sealed partial class MySqlFinanceStore(string connectionString):IFinanceS
    var gross=r.GetDecimal(5);var concession=r.GetDecimal(6);
    var paid=r.GetDecimal(7);var refunded=r.GetDecimal(8);
    list.Add(new ChargeRecord(r.GetGuid(0),r.GetGuid(1),r.GetGuid(2),r.GetGuid(3),
-    r.GetGuid(4),gross,concession,paid,refunded,gross-concession-paid+refunded));
+    r.GetGuid(4),gross,concession,paid,refunded,gross-concession-paid+refunded,
+    r.GetString(9),r.GetString(10),r.GetString(11)==""?null:r.GetString(11)));
   }
   return list;
  }

@@ -14,9 +14,9 @@ namespace EduVerse.Web.Controllers;
 public sealed class FinanceProxyController(IHttpClientFactory clients):ControllerBase
 {
  private static readonly HashSet<string> GetRoutes=new(StringComparer.Ordinal)
- { "fees","charges","payments","dashboard" };
+ { "fees","charges","payments","dashboard","discounts","monthly-plans" };
  private static readonly HashSet<string> PostRoutes=new(StringComparer.Ordinal)
- { "fees","charges","concessions","payments","refunds","reconciliation" };
+ { "fees","charges","concessions","payments","refunds","reconciliation","discounts","monthly-plans" };
 
  [HttpGet("{route}")]
  public Task<IActionResult> Get(string route,Guid campusId,CancellationToken ct)=>
@@ -25,6 +25,10 @@ public sealed class FinanceProxyController(IHttpClientFactory clients):Controlle
  [HttpGet("charges/{id:guid}/installments")]
  public Task<IActionResult> Installments(Guid id,Guid campusId,CancellationToken ct)=>
   Forward(HttpMethod.Get,$"charges/{id:D}/installments",campusId,null,null,ct);
+
+ [HttpPost("monthly-plans/{id:guid}/stop")]
+ public Task<IActionResult> StopMonthlyPlan(Guid id,Guid campusId,CancellationToken ct)=>
+  Forward(HttpMethod.Post,$"monthly-plans/{id:D}/stop",campusId,null,null,ct);
 
  [HttpGet("payments/{id:guid}/receipt")]
  public Task<IActionResult> Receipt(Guid id,Guid campusId,CancellationToken ct)=>
@@ -61,7 +65,9 @@ public sealed class FinanceProxyController(IHttpClientFactory clients):Controlle
      !(route.StartsWith("charges/",StringComparison.Ordinal)&&route.EndsWith("/installments",StringComparison.Ordinal))&&
      !(route.StartsWith("payments/",StringComparison.Ordinal)&&route.EndsWith("/receipt",StringComparison.Ordinal)))
    return NotFound();
-  if(method==HttpMethod.Post && !PostRoutes.Contains(route))return NotFound();
+  if(method==HttpMethod.Post && !PostRoutes.Contains(route) &&
+     !(route.StartsWith("monthly-plans/",StringComparison.Ordinal)&&route.EndsWith("/stop",StringComparison.Ordinal)))
+   return NotFound();
   if(method==HttpMethod.Get && (!campus.HasValue||campus==Guid.Empty))return BadRequest();
   var token=await HttpContext.GetTokenAsync(EduVerseCookieAuth.Scheme,"access_token");
   if(string.IsNullOrEmpty(token))return Unauthorized();

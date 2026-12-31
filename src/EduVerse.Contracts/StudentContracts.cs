@@ -10,6 +10,8 @@ public sealed record GuardianCreate(string FullName,string Relationship,string? 
 public sealed record GuardianRecord(Guid Id,Guid StudentId,string FullName,string Relationship,string? Phone,string? Email,bool IsPrimary);
 public sealed record EnrollmentCreate(Guid AcademicYearId,Guid AcademicItemId);
 public sealed record EnrollmentRecord(Guid Id,Guid StudentId,Guid AcademicYearId,Guid AcademicItemId,string Status);
-public sealed record LifecycleCommand(string Action,Guid? TargetCampusId,Guid? AcademicYearId,Guid? AcademicItemId,string? Reason);
+/// <summary>EnrollmentId moves or ends one course or batch; only training institutions use it.</summary>
+public sealed record LifecycleCommand(string Action,Guid? TargetCampusId,Guid? AcademicYearId,Guid? AcademicItemId,string? Reason,
+    Guid? EnrollmentId=null);
 public sealed record DocumentRecord(Guid Id,Guid StudentId,string Category,string FileName,string ContentType,int Length,string VerificationStatus);
 public sealed record DocumentReview(string Decision);

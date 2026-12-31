@@ -2,7 +2,7 @@
 @{ ViewData["Title"] = ViewData["ActivityTitle"]; }
 <div class="ev-module-workspace" data-activity-page="true" data-activity-base="/admin/exams">
 <header class="ev-module-header"><div>
- <p class="ev-eyebrow">EduVerse · School &amp; college assessment</p>
+ <p class="ev-eyebrow">EduVerse · Assessment</p>
  <h1 class="h2">@ViewData["ActivityTitle"]</h1>
  <p class="text-secondary">Create exams, enter validated subject marks, approve and publish report cards.</p>
 </div>
@@ -10,7 +10,7 @@
 </header><p><a class="ev-module-home" href="/admin/exams">← All examination activities</a></p>
 
 @Html.AntiForgeryToken()
-<section class="ev-card p-3 mb-3" ev-activities="assessment-form,assessments,mark-form,mark-list,approve,publish,result-view,result-download"><label for="exam" class="form-label">Selected examination</label><select id="exam" class="form-select"></select></section>
+<section class="ev-card p-3 mb-3" ev-activities="assessment-form,assessments,mark-form,mark-list,approve,publish,result-view,result-download,rank-list"><label for="exam" class="form-label">Selected examination</label><select id="exam" class="form-select"></select></section>
 
 
 <section class="ev-card p-4 mb-3">
@@ -65,6 +65,8 @@ F,0.00,34.99,0</textarea></div>
    <div class="col-sm-4"><label for="max" class="form-label">Max marks</label><input id="max" type="number" min="0.01" step="0.01" class="form-control" required /></div>
    <div class="col-sm-4"><label for="pass" class="form-label">Pass marks</label><input id="pass" type="number" min="0" step="0.01" class="form-control" required /></div>
    <div class="col-sm-4"><label for="credits" class="form-label">Credits</label><input id="credits" type="number" min="0.01" max="50" step="0.01" value="1" class="form-control" required /></div>
+   <div class="col-12"><label for="min-marks" class="form-label">Lowest possible marks</label><input id="min-marks" type="number" max="0" step="0.01" value="0" class="form-control" aria-describedby="min-marks-help" required />
+    <p id="min-marks-help" class="form-text mb-0">Keep 0 unless the test has negative marking. For example, 75 questions at −1 each: −75.</p></div>
    <div class="col-12"><button type="submit" class="btn btn-outline-primary">Add assessment</button></div>
   </form>
   <ul ev-activities="assessments" data-ev-action="View Subject assessments &amp; schedule" data-ev-action-key="assessments" id="assessments" class="small mt-3"></ul>
@@ -73,7 +75,7 @@ F,0.00,34.99,0</textarea></div>
 
   <form ev-activities="mark-form" data-ev-action="Save draft marks" data-ev-action-key="mark-form" id="mark-form" class="row g-2">
    <div class="col-12"><label for="enrollment" class="form-label">Student enrollment</label><select id="enrollment" class="form-select" required></select></div>
-   <div class="col-sm-6"><label for="marks" class="form-label">Obtained marks</label><input id="marks" type="number" min="0" step="0.01" class="form-control"/></div>
+   <div class="col-sm-6"><label for="marks" class="form-label">Obtained marks</label><input id="marks" type="number" step="0.01" class="form-control"/></div>
    <div class="col-sm-6 d-flex align-items-end"><label><input id="absent" type="checkbox"/> Absent (no numerical marks)</label></div>
    <div class="col-12"><button type="submit" class="btn btn-outline-primary">Save draft marks</button></div>
   </form>
@@ -90,6 +92,13 @@ F,0.00,34.99,0</textarea></div>
  </div>
  <pre ev-activities="result-view" data-ev-action="View result" data-ev-action-key="result-view" id="result-output" class="small mt-3" style="white-space:pre-wrap"></pre>
  <p class="small text-secondary mb-0">Published results are immutable in this phase. GPA is credit-weighted within an exam; CGPA is a simple mean across published exam GPAs.</p>
+</section>
+<section ev-activities="rank-list" data-ev-action="View Rank list" data-ev-action-key="rank-list" class="ev-card p-4">
+ <p id="rank-message" class="small text-secondary">Select a published examination.</p>
+ <div class="table-responsive"><table class="table table-sm mb-0">
+  <thead><tr><th scope="col">Rank</th><th scope="col">Rank in class / batch</th><th scope="col">Student</th><th scope="col">Class / batch</th><th scope="col">Marks</th><th scope="col">%</th></tr></thead>
+  <tbody id="rank-rows"></tbody>
+ </table></div>
 </section>
 @section Scripts {<script src="~/js/exam-admin.js" asp-append-version="true"></script>}
 

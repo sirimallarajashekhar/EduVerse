@@ -1,4 +1,5 @@
 using EduVerse.Contracts;
+using EduVerse.Domain;
 using MySqlConnector;
 
 namespace EduVerse.Infrastructure.MySql;
@@ -48,6 +49,14 @@ public sealed partial class MySqlStudentStore
                 r.IsDBNull(4)?null:r.GetString(4),r.IsDBNull(5)?null:r.GetString(5),r.GetBoolean(6)));
         return list;
     }
+    /// <summary>An empty slot limits a student to one enrolment a year; training centres allow one per batch.</summary>
+    private static string EnrollmentSlot(bool training,Guid item)=>training?Id(item):"";
+    private static async Task<bool> IsTraining(MySqlConnection db,MySqlTransaction tx,Guid tenant,CancellationToken ct)
+    {
+        await using var cmd=new MySqlCommand("SELECT kind FROM tenants WHERE id=@tenant",db,tx);
+        Add(cmd,("@tenant",Id(tenant)));
+        return await cmd.ExecuteScalarAsync(ct) as string==InstitutionKinds.Training;
+    }
     private static async Task<bool> ValidPlacement(MySqlConnection db,MySqlTransaction tx,
         Guid tenant,Guid campus,EnrollmentCreate input,CancellationToken ct)
     {
@@ -69,14 +78,16 @@ public sealed partial class MySqlStudentStore
         await using var tx=await db.BeginTransactionAsync(ct);
         if(!await ActiveStudent(db,tx,tenant,campus,student,ct)||
            !await ValidPlacement(db,tx,tenant,campus,input,ct))return null;
+        var slot=EnrollmentSlot(await IsTraining(db,tx,tenant,ct),input.AcademicItemId);
         var id=Guid.NewGuid();
         await using var cmd=new MySqlCommand("""
             INSERT INTO student_enrollments
-             (id,tenant_id,campus_id,student_id,academic_year_id,academic_item_id)
-            VALUES(@id,@tenant,@campus,@student,@year,@item)
+             (id,tenant_id,campus_id,student_id,academic_year_id,academic_item_id,enrollment_slot)
+            VALUES(@id,@tenant,@campus,@student,@year,@item,@slot)
             """,db,tx);
         Add(cmd,("@id",Id(id)),("@tenant",Id(tenant)),("@campus",Id(campus)),
-            ("@student",Id(student)),("@year",Id(input.AcademicYearId)),("@item",Id(input.AcademicItemId)));
+            ("@student",Id(student)),("@year",Id(input.AcademicYearId)),("@item",Id(input.AcademicItemId)),
+            ("@slot",slot));
         await cmd.ExecuteNonQueryAsync(ct);await tx.CommitAsync(ct);
         return new EnrollmentRecord(id,student,input.AcademicYearId,input.AcademicItemId,"ACTIVE");
     }

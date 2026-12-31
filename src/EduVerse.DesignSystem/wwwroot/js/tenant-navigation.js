@@ -12,6 +12,8 @@
     return item;
   };
 
+  const kindLabel = kind => ({ Mixed: 'School & College', Training: 'Training centre' })[kind] || kind;
+
   function renderNavigation(modules) {
     if (!nav) return;
     nav.replaceChildren();
@@ -127,10 +129,10 @@
     const data = await result.json();
     renderNavigation(data.modules);
     if (el('institution-name')) el('institution-name').textContent =
-      data.institutionName + ' · ' + data.institutionKind;
+      data.institutionName + ' · ' + kindLabel(data.institutionKind);
     if (el('institution-plan')) el('institution-plan').textContent =
       'Subscription: ' + (data.planCode || 'Unassigned');
-    if (el('institution-type')) el('institution-type').textContent = data.institutionKind;
+    if (el('institution-type')) el('institution-type').textContent = kindLabel(data.institutionKind);
     renderQuickActions(data.modules);
     renderModuleCards(data.modules);
     const filter = el('institution-module-filter');

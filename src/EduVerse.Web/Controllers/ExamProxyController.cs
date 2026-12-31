@@ -49,6 +49,9 @@ public sealed class ExamProxyController(IHttpClientFactory clients):ControllerBa
  [HttpGet("{id:guid}/analytics")]
  public Task<IActionResult> Analytics(Guid id,Guid campusId,CancellationToken ct)=>
   Forward(HttpMethod.Get,id.ToString("D")+"/analytics",campusId,null,null,ct);
+ [HttpGet("{id:guid}/ranks")]
+ public Task<IActionResult> Ranks(Guid id,Guid campusId,CancellationToken ct)=>
+  Forward(HttpMethod.Get,id.ToString("D")+"/ranks",campusId,null,null,ct);
  [HttpGet("students/{id:guid}/cgpa")]
  public Task<IActionResult> Cgpa(Guid id,Guid campusId,CancellationToken ct)=>
   Forward(HttpMethod.Get,"students/"+id.ToString("D")+"/cgpa",campusId,null,null,ct);

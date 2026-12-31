@@ -27,7 +27,7 @@ public sealed partial class MySqlExamStore
      AND m.assessment_id=a.id AND m.enrollment_id=en.id
    LEFT JOIN exam_grade_bands b ON b.tenant_id=e.tenant_id AND b.campus_id=e.campus_id
      AND b.scheme_id=e.scheme_id AND
-       (CASE WHEN m.is_absent=1 THEN 0 ELSE ROUND(100*m.marks/a.max_marks,2) END)
+       (CASE WHEN m.is_absent=1 THEN 0 ELSE GREATEST(0,ROUND(100*m.marks/a.max_marks,2)) END)
        BETWEEN b.min_percent AND b.max_percent
    WHERE a.tenant_id=@t AND a.campus_id=@c AND a.exam_id=@exam
    ORDER BY en.id,a.id

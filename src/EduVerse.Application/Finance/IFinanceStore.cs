@@ -9,6 +9,12 @@ public interface IFinanceStore
  Task<FeeStructureRecord?> AddFeeAsync(Guid tenant,FeeStructureCreate request,CancellationToken ct);
  Task<IReadOnlyList<FeeStructureRecord>> FeesAsync(Guid tenant,Guid campus,CancellationToken ct);
  Task<ChargeRecord?> AssignAsync(Guid tenant,ChargeCreate request,CancellationToken ct);
+ Task<StudentDiscount?> SetDiscountAsync(Guid tenant,Guid actor,Guid campus,Guid student,decimal percent,string reason,CancellationToken ct);
+ Task<IReadOnlyList<StudentDiscount>> DiscountsAsync(Guid tenant,Guid campus,CancellationToken ct);
+ Task<Guid?> CreateMonthlyPlanAsync(Guid tenant,Guid actor,Guid campus,Guid item,Guid fee,DateOnly first,DateOnly last,int dueDay,CancellationToken ct);
+ Task<IReadOnlyList<MonthlyPlan>> MonthlyPlansAsync(Guid tenant,Guid campus,CancellationToken ct);
+ Task<bool> StopMonthlyPlanAsync(Guid tenant,Guid campus,Guid plan,CancellationToken ct);
+ Task<int> BillPlanAsync(Guid plan,DateOnly today,CancellationToken ct);
  Task<IReadOnlyList<ChargeRecord>> ChargesAsync(Guid tenant,Guid campus,CancellationToken ct);
  Task<IReadOnlyList<InstallmentRecord>> InstallmentsAsync(Guid tenant,Guid campus,Guid charge,CancellationToken ct);
  Task<ConcessionRecord?> ConcedeAsync(Guid tenant,Guid actor,ConcessionCreate request,CancellationToken ct);

@@ -99,8 +99,9 @@
         <div class="col-sm-6"><label for="lifecycle-action" class="form-label">Action</label>
           <select ev-fixed-operation="true" id="lifecycle-action" class="form-select"><option value="PROMOTE">Promote</option><option value="TRANSFER">Transfer</option><option value="WITHDRAW">Withdraw</option></select></div>
         <div ev-requested-activities="transfer-student" class="col-sm-6"><label for="target-campus" class="form-label">Transfer destination</label><select id="target-campus" class="form-select" required></select></div>
+        <div ev-requested-activities="promote-student,withdraw-student" id="lifecycle-enrollment-field" class="col-sm-6" hidden><label for="lifecycle-enrollment" class="form-label">Course or batch</label><select id="lifecycle-enrollment" class="form-select"></select></div>
         <div ev-requested-activities="promote-student" class="col-sm-6"><label for="promote-year" class="form-label">Destination academic year</label><select id="promote-year" class="form-select" required></select></div>
-        <div ev-requested-activities="promote-student" class="col-sm-6"><label for="promote-item" class="form-label">Destination grade / class / section</label><select id="promote-item" class="form-select" required></select></div>
+        <div ev-requested-activities="promote-student" class="col-sm-6"><label for="promote-item" class="form-label">Destination class / section / course / batch</label><select id="promote-item" class="form-select" required></select></div>
         <div class="col-12"><label for="lifecycle-reason" class="form-label">Reason</label><input id="lifecycle-reason" maxlength="400" class="form-control" /></div>
         <div class="col-12"><button ev-activity-submit="true" class="btn btn-outline-danger" type="submit">Apply lifecycle action</button></div>
       </form>
