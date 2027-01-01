@@ -1,0 +1,12 @@
+@model string
+<div class="ev-sidebar-brand">
+  <a href="@Model" class="ev-sidebar-brand-link" aria-label="EduVerse dashboard" data-ev-logo-slot>
+    <span class="ev-brand-emblem" aria-hidden="true" data-ev-logo-fallback>E</span>
+    @if(!User.IsInRole("PLATFORM_SUPER_ADMIN"))
+    {
+      <img data-ev-institution-logo class="ev-institution-logo" alt="Institution logo" hidden />
+    }
+    <span>Edu<span class="ev-brand-accent">Verse</span><small>EDUCATION ERP</small></span>
+  </a>
+  <button type="button" class="ev-sidebar-close" id="ev-nav-close" aria-label="Close navigation">×</button>
+</div>

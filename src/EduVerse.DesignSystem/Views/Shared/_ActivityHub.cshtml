@@ -1,12 +1,34 @@
 @model EduVerse.DesignSystem.Activities.ActivityMenu
-<header class="ev-module-header">
-  <div><p class="ev-eyebrow">Choose an activity</p><h1 class="h2">@Model.Title</h1>
-  <p class="text-secondary">Select what you want to do. Each activity opens on its own page.</p></div>
+@using EduVerse.DesignSystem.Activities
+@{
+  var actions = Model.Activities.Where(x => !ActivityIcons.IsView(x)).ToList();
+  var views = Model.Activities.Where(ActivityIcons.IsView).ToList();
+  string Address(ActivityLink x) => Model.BasePath + "/activities/" + Uri.EscapeDataString(x.Key);
+}
+<header class="ev-hub-header">
+  <partial name="_LeafArt" />
+  <span class="ev-disc ev-disc-lg"><ev-icon name="@ActivityIcons.ForMenu(Model.BasePath)" /></span>
+  <div class="ev-hub-title"><h1>@Model.Title</h1>
+  <p>Select what you want to do. Each activity opens on its own page.</p></div>
   <a href="/modules" class="ev-module-home">All modules</a>
 </header>
-<nav class="row g-3" aria-label="Activities">
-@foreach(var activity in Model.Activities)
+<nav aria-label="Activities">
+@if(actions.Count > 0)
 {
-  <div class="col-md-6 col-xl-4"><a class="ev-card ev-activity-link p-3 d-block h-100" href="@(Model.BasePath + "/activities/" + Uri.EscapeDataString(activity.Key))">@activity.Title <span aria-hidden="true">→</span></a></div>
+  <div class="ev-activity-grid">
+  @foreach(var activity in actions)
+  {
+    <a class="ev-activity-link" href="@Address(activity)"><span class="ev-disc"><ev-icon name="@ActivityIcons.ForActivity(activity.Title)" /></span><span class="ev-activity-name">@activity.Title</span><span class="ev-go"><ev-icon name="arrow" /></span></a>
+  }
+  </div>
+}
+@if(views.Count > 0)
+{
+  <div class="ev-view-grid">
+  @foreach(var activity in views)
+  {
+    <a class="ev-view-link" href="@Address(activity)"><ev-icon name="eye" /><span>@activity.Title</span></a>
+  }
+  </div>
 }
 </nav>

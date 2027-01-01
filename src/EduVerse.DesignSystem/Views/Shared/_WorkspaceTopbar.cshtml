@@ -1,0 +1,33 @@
+@{
+  var platformAdmin = User.IsInRole("PLATFORM_SUPER_ADMIN");
+  var roleLabel = platformAdmin ? "Platform Super Admin" : User.IsInRole("ADMIN") ? "Institution Administrator" : "Institution Member";
+  var name = User.Identity?.Name;
+}
+<header class="ev-workspace-topbar">
+  <div class="ev-topbar-leading">
+    <button type="button" class="ev-mobile-nav-toggle" id="ev-nav-toggle" aria-label="Open navigation" aria-controls="ev-sidebar" aria-expanded="false">☰</button>
+    <div class="ev-page-context">
+      <nav class="ev-crumbs" aria-label="Breadcrumb"><a href="@(platformAdmin ? "/platform/console" : "/modules")"><ev-icon name="home" />EduVerse</a><span aria-hidden="true">/</span><span>@(platformAdmin ? "Platform" : "Institution")</span></nav>
+      @* Pages that print their own heading leave these unset. *@
+      @if(ViewData["TopbarHeading"] is string heading)
+      {
+        <h1>@heading</h1>
+        <p>@ViewData["TopbarIntro"]</p>
+      }
+    </div>
+  </div>
+  <div class="ev-topbar-actions">
+    @if(!platformAdmin)
+    {
+      <partial name="_NotificationBell" />
+    }
+    <span id="ev-theme-switch"></span>
+    <span class="ev-role-chip"><ev-icon name="bank" />@roleLabel</span>
+    <span class="ev-user-avatar" aria-hidden="true">@(string.IsNullOrEmpty(name) ? "U" : name[0].ToString().ToUpperInvariant())</span>
+    <div class="ev-user-label"><strong>@name</strong><small>@roleLabel</small></div>
+    <form method="post" action="@(platformAdmin ? "/platform/logout" : "/account/logout")" class="m-0">
+      @Html.AntiForgeryToken()
+      <button class="ev-signout-button" type="submit"><ev-icon name="logout" />Sign out</button>
+    </form>
+  </div>
+</header>
