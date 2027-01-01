@@ -18,7 +18,7 @@ public static class PlatformApprovalEndpoints
             var session=await store.LoginAsync(request.Email,request.Password,ct);
             if(session is null) return Results.Problem(statusCode:401,title:"Invalid credentials");
             var token=issuer.Issue(session.UserId,Guid.Empty,session.SessionId,
-                "PLATFORM_SUPER_ADMIN",session.ExpiresUtc);
+                "PLATFORM_SUPER_ADMIN",session.ExpiresUtc,DateTimeOffset.UtcNow);
             return Results.Ok(new LoginResponse(token,session.ExpiresUtc,session.DisplayName,
                 session.Email,session.UserId.ToString("D"),Guid.Empty,"PLATFORM_SUPER_ADMIN"));
         }).RequireRateLimiting("auth");
@@ -29,6 +29,17 @@ public static class PlatformApprovalEndpoints
         // JWT middleware checks the live platform operator session before this handler runs.
         // The Web SSO cookie must not validate a platform token against a tenant session.
         group.MapGet("/session",()=>Results.NoContent());
+        group.MapPost("/session/renew",async (ClaimsPrincipal user,PlatformApprovalStore store,
+            IAccessTokenIssuer issuer,CancellationToken ct) =>
+        {
+            if(!Guid.TryParse(user.FindFirst("sub")?.Value,out var uid) ||
+               !Guid.TryParse(user.FindFirst("sid")?.Value,out var sid) ||
+               JwtTokenIssuer.SignedIn(user) is not { } signedIn ||
+               SessionLifetime.Extend(signedIn,DateTimeOffset.UtcNow) is not { } expires ||
+               !await store.ExtendSessionAsync(uid,sid,expires.UtcDateTime,ct))return Results.Unauthorized();
+            return Results.Ok(new SessionRenewed(
+                issuer.Issue(uid,Guid.Empty,sid,"PLATFORM_SUPER_ADMIN",expires,signedIn),expires));
+        });
 
         group.MapGet("/registrations",async (string? status,PlatformApprovalStore store,CancellationToken ct) =>
         {

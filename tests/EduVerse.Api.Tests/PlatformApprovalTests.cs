@@ -162,6 +162,34 @@ public sealed class PlatformApprovalTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task OperatorSessionRenewsUntilSignOut()
+    {
+        if(factory is null||connection is null)return;
+        await using(var db=new MySqlConnection(connection))
+        {
+            await db.OpenAsync();
+            await using var grant=new MySqlCommand("INSERT IGNORE INTO platform_operators(user_id) VALUES(@id)",db);
+            grant.Parameters.AddWithValue("@id",operatorId.ToString("D"));
+            await grant.ExecuteNonQueryAsync();
+        }
+        using var client=factory.CreateClient(new WebApplicationFactoryClientOptions{AllowAutoRedirect=false});
+        using var login=await client.PostAsJsonAsync("/api/v1/platform-auth/login",new {email,password=Password});
+        Assert.Equal(HttpStatusCode.OK,login.StatusCode);
+        var ticket=(await login.Content.ReadFromJsonAsync<LoginResponse>())!;
+        client.DefaultRequestHeaders.Authorization=new AuthenticationHeaderValue("Bearer",ticket.AccessToken);
+        using var renewal=await client.PostAsync("/api/v1/platform-admin/session/renew",null);
+        Assert.Equal(HttpStatusCode.OK,renewal.StatusCode);
+        var renewed=(await renewal.Content.ReadFromJsonAsync<SessionRenewed>())!;
+        Assert.True(renewed.ExpiresUtc>=ticket.ExpiresUtc);
+        client.DefaultRequestHeaders.Authorization=new AuthenticationHeaderValue("Bearer",renewed.AccessToken);
+        using(var works=await client.GetAsync("/api/v1/platform-admin/session"))
+            Assert.Equal(HttpStatusCode.NoContent,works.StatusCode);
+        using(await client.PostAsync("/api/v1/platform-admin/logout",null)){}
+        using var afterSignOut=await client.PostAsync("/api/v1/platform-admin/session/renew",null);
+        Assert.Equal(HttpStatusCode.Unauthorized,afterSignOut.StatusCode);
+    }
+
+    [Fact]
     public async Task PlatformConsoleRequiresLiveOperatorAndCanManageOtherInstitutionUsers()
     {
         if(factory is null||connection is null)return;

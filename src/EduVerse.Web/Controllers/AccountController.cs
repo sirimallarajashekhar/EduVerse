@@ -104,6 +104,38 @@ public sealed class AccountController(IHttpClientFactory clients, IDataProtectio
         }
     }
 
+    /// <summary>Called by session-keepalive.js while someone is using a page. The API decides whether to extend.</summary>
+    /// <remarks>The custom header stops other sites from calling this; no page data is read or changed.</remarks>
+    [Authorize, HttpPost("session/renew")]
+    public async Task<IActionResult> RenewSession(CancellationToken ct)
+    {
+        Response.Headers.CacheControl = "no-store";
+        if (Request.Headers["X-EduVerse-Keepalive"] != "1") return BadRequest();
+        var current = await HttpContext.AuthenticateAsync(EduVerseCookieAuth.Scheme);
+        var token = current.Properties?.GetTokenValue("access_token");
+        if (current.Principal is null || string.IsNullOrWhiteSpace(token)) return Unauthorized();
+        try
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Post, User.IsInRole("PLATFORM_SUPER_ADMIN")
+                ? "api/v1/platform-admin/session/renew" : "api/v1/identity/session/renew");
+            request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
+            using var response = await clients.CreateClient("EduVerseIdentityApi").SendAsync(request, ct);
+            if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized) return Unauthorized();
+            if (!response.IsSuccessStatusCode) return StatusCode(503);
+            var renewed = await response.Content.ReadFromJsonAsync<SessionRenewed>(cancellationToken: ct);
+            if (renewed is null) return StatusCode(503);
+            var properties = new AuthenticationProperties
+            {
+                IsPersistent = false, ExpiresUtc = renewed.ExpiresUtc, AllowRefresh = false
+            };
+            properties.StoreTokens([new AuthenticationToken { Name = "access_token", Value = renewed.AccessToken }]);
+            await HttpContext.SignInAsync(EduVerseCookieAuth.Scheme, current.Principal, properties);
+            return NoContent();
+        }
+        catch (HttpRequestException) { return StatusCode(503); }
+        catch (TaskCanceledException) when (!ct.IsCancellationRequested) { return StatusCode(503); }
+    }
+
     [Authorize, HttpPost("logout"), ValidateAntiForgeryToken]
     public async Task<IActionResult> Logout(CancellationToken ct)
     {

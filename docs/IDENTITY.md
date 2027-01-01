@@ -48,6 +48,7 @@ Use your own real admin email, institution and protected credentials in producti
 
 ## Identity API routes
 - POST `/api/v1/identity/login`: tenant slug + email + password -> 20-minute signed token
+- POST `/api/v1/identity/session/renew`: extends the live session by 20 minutes, up to 12 hours after sign-in (`SessionLifetime`). The website calls it only after real activity; background polling does not count
 - POST `/api/v1/identity/logout`: revoke signed-in session
 - GET `/api/v1/identity/session`: live session validation
 - GET `/api/v1/identity/me`: subject and tenant context

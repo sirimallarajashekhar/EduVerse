@@ -8,6 +8,7 @@ public sealed record InstitutionOption(string Code, string Name);
 public sealed record SignInResult(LoginTicket? Ticket, IReadOnlyList<InstitutionOption> Choices);
 public sealed record LoginTicket(string AccessToken, DateTimeOffset ExpiresUtc,
     string Email, string DisplayName, Guid UserId, Guid TenantId, string RoleCode);
+public sealed record SessionRenewal(string AccessToken, DateTimeOffset ExpiresUtc);
 public sealed record AccountSummary(string Id, string Email, string DisplayName, string RoleCode);
 public static class KnownPermissions
 {

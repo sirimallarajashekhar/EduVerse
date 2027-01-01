@@ -39,13 +39,24 @@ public sealed class IdentityService(IIdentityStore store, IPasswordService passw
             return new SignInResult(null, memberships.Select(m => new InstitutionOption(m.Code, m.Name)).ToList());
         var membership = memberships[0];
         await store.RegisterSuccessAsync(account.Id, ct);
-        var expires = now.AddMinutes(20);
+        var expires = now + SessionLifetime.Idle;
         var sessionId = Guid.NewGuid();
         await store.CreateSessionAsync(sessionId, membership.TenantId, account.Id, expires.UtcDateTime, ct);
         await store.AuditAsync(membership.TenantId, account.Id, "AUTH_LOGIN", ct);
-        var token = issuer.Issue(account.Id, membership.TenantId, sessionId, membership.RoleCode, expires);
+        var token = issuer.Issue(account.Id, membership.TenantId, sessionId, membership.RoleCode, expires, now);
         return new SignInResult(
             new LoginTicket(token, expires, account.Email, account.DisplayName, account.Id, membership.TenantId, membership.RoleCode), []);
+    }
+
+    /// <summary>Extends a live session. The sign-in time comes from the signed token and never moves.</summary>
+    /// <returns>Null when the session has ended or reached its maximum age.</returns>
+    public async Task<SessionRenewal?> RenewAsync(Guid sessionId, Guid userId, Guid tenantId, string role,
+        DateTimeOffset signedIn, CancellationToken ct)
+    {
+        if (SessionLifetime.Extend(signedIn, clock.GetUtcNow()) is not { } expires ||
+            !await store.ExtendSessionAsync(sessionId, userId, tenantId, expires.UtcDateTime, ct))
+            return null;
+        return new SessionRenewal(issuer.Issue(userId, tenantId, sessionId, role, expires, signedIn), expires);
     }
 
     public async Task LogoutAsync(Guid sessionId, Guid userId, Guid tenantId, CancellationToken ct)

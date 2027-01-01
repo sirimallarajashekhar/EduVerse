@@ -6,6 +6,7 @@ public sealed record InstitutionChoice(string Code, string Name);
 public sealed record InstitutionSelection(IReadOnlyList<InstitutionChoice> Institutions);
 public sealed record LoginResponse(string AccessToken, DateTimeOffset ExpiresUtc,
     string DisplayName, string Email, string SubjectId, Guid TenantId, string RoleCode);
+public sealed record SessionRenewed(string AccessToken, DateTimeOffset ExpiresUtc);
 public sealed record PasswordResetRequest(string Email);
 /// <summary>How password links leave this installation. Never says whether the account exists.</summary>
 public sealed record PasswordResetAccepted(string Delivery)

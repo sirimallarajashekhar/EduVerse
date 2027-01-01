@@ -82,6 +82,20 @@ public sealed class MySqlIdentityStore(string connectionString) : IIdentityStore
         await cmd.ExecuteNonQueryAsync(ct);
     }
 
+    public async Task<bool> ExtendSessionAsync(Guid sessionId, Guid userId, Guid tenantId, DateTime expiresUtc, CancellationToken ct)
+    {
+        await using var db = Connection();
+        await db.OpenAsync(ct);
+        await using var cmd = new MySqlCommand("""
+            UPDATE identity_sessions SET expires_utc=GREATEST(expires_utc,@exp)
+            WHERE id=@sid AND user_id=@uid AND tenant_id=@tid
+              AND revoked_utc IS NULL AND expires_utc>UTC_TIMESTAMP(6)
+            """, db);
+        Add(cmd, ("@sid", sessionId.ToString("D")), ("@uid", userId.ToString("D")),
+            ("@tid", tenantId.ToString("D")), ("@exp", expiresUtc));
+        return await cmd.ExecuteNonQueryAsync(ct) == 1;
+    }
+
     public async Task RevokeSessionAsync(Guid sessionId, Guid userId, CancellationToken ct)
     {
         await using var db = Connection();

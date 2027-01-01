@@ -8,7 +8,8 @@ namespace EduVerse.Api.Security;
 
 public sealed class JwtTokenIssuer(IConfiguration config) : IAccessTokenIssuer
 {
-    public string Issue(Guid userId, Guid tenantId, Guid sessionId, string role, DateTimeOffset expiresUtc)
+    public string Issue(Guid userId, Guid tenantId, Guid sessionId, string role, DateTimeOffset expiresUtc,
+        DateTimeOffset signedInUtc)
     {
         var key = config["Authentication:SigningKey"]
             ?? throw new InvalidOperationException("Authentication:SigningKey must be configured in secrets.");
@@ -21,6 +22,8 @@ public sealed class JwtTokenIssuer(IConfiguration config) : IAccessTokenIssuer
             new Claim("tenant_id", tenantId.ToString("D")),
             new Claim("sid", sessionId.ToString("D")),
             new Claim("role", role),
+            new Claim(JwtRegisteredClaimNames.AuthTime, signedInUtc.ToUnixTimeSeconds().ToString(
+                System.Globalization.CultureInfo.InvariantCulture), ClaimValueTypes.Integer64),
             new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString("N"))
         };
         var token = new JwtSecurityToken(
@@ -33,4 +36,9 @@ public sealed class JwtTokenIssuer(IConfiguration config) : IAccessTokenIssuer
                 new SymmetricSecurityKey(Encoding.UTF8.GetBytes(key)), SecurityAlgorithms.HmacSha256));
         return new JwtSecurityTokenHandler().WriteToken(token);
     }
+
+    /// <summary>When the password was entered, as recorded in the verified token.</summary>
+    public static DateTimeOffset? SignedIn(ClaimsPrincipal user) =>
+        long.TryParse(user.FindFirst(JwtRegisteredClaimNames.AuthTime)?.Value, out var seconds) && seconds > 0
+            ? DateTimeOffset.FromUnixTimeSeconds(seconds) : null;
 }

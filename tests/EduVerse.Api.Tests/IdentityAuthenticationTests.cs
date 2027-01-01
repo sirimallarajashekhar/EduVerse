@@ -1,11 +1,13 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using EduVerse.Application.Identity;
 using EduVerse.Contracts;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using MySqlConnector;
 using Xunit;
 
@@ -86,6 +88,61 @@ public sealed class IdentityAuthenticationTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.NoContent, logout.StatusCode);
         using var revoked = await client.GetAsync("/api/v1/identity/session");
         Assert.Equal(HttpStatusCode.Unauthorized, revoked.StatusCode);
+    }
+
+    [Fact]
+    public async Task Renewal_ExtendsALiveSession_ButNotPastTheLimitOrAfterSignOut()
+    {
+        if (factory is null || string.IsNullOrWhiteSpace(connection)) return;
+        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        using (var anonymous = await client.PostAsync("/api/v1/identity/session/renew", null))
+            Assert.Equal(HttpStatusCode.Unauthorized, anonymous.StatusCode);
+        using var signIn = await client.PostAsJsonAsync("/api/v1/identity/login",
+            new LoginRequest(tenantSlug, email, Password));
+        var ticket = (await signIn.Content.ReadFromJsonAsync<LoginResponse>())!;
+        var jwt = new System.IdentityModel.Tokens.Jwt.JwtSecurityTokenHandler().ReadJwtToken(ticket.AccessToken);
+        var session = Guid.Parse(jwt.Claims.Single(x => x.Type == "sid").Value);
+        string SignedIn(string token) => new System.IdentityModel.Tokens.Jwt.JwtSecurityTokenHandler()
+            .ReadJwtToken(token).Claims.Single(x => x.Type == "auth_time").Value;
+        async Task<int> Sql(string sql)
+        {
+            await using var db = new MySqlConnection(connection);
+            await db.OpenAsync();
+            await using var command = new MySqlCommand(sql, db);
+            command.Parameters.AddWithValue("@sid", session.ToString("D"));
+            return Convert.ToInt32(await command.ExecuteScalarAsync());
+        }
+        async Task<HttpResponseMessage> Renew(string token)
+        {
+            client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            return await client.PostAsync("/api/v1/identity/session/renew", null);
+        }
+
+        await Sql("UPDATE identity_sessions SET expires_utc=UTC_TIMESTAMP(6)+INTERVAL 1 MINUTE WHERE id=@sid");
+        using var first = await Renew(ticket.AccessToken);
+        Assert.Equal(HttpStatusCode.OK, first.StatusCode);
+        var renewed = (await first.Content.ReadFromJsonAsync<SessionRenewed>())!;
+        Assert.InRange(renewed.ExpiresUtc, DateTimeOffset.UtcNow.AddMinutes(19), DateTimeOffset.UtcNow.AddMinutes(21));
+        Assert.Equal(SignedIn(ticket.AccessToken), SignedIn(renewed.AccessToken));
+        Assert.Equal(1, await Sql("SELECT expires_utc>UTC_TIMESTAMP(6)+INTERVAL 18 MINUTE FROM identity_sessions WHERE id=@sid"));
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", renewed.AccessToken);
+        using (var works = await client.GetAsync("/api/v1/identity/session"))
+            Assert.Equal(HttpStatusCode.NoContent, works.StatusCode);
+
+        // The same live session, but the password was entered longer and longer ago.
+        var issuer = factory.Services.GetRequiredService<IAccessTokenIssuer>();
+        string Aged(TimeSpan age) => issuer.Issue(userId, tenantId, session, "ADMIN",
+            DateTimeOffset.UtcNow.AddMinutes(5), DateTimeOffset.UtcNow - age);
+        using (var nearLimit = await Renew(Aged(SessionLifetime.Maximum - TimeSpan.FromMinutes(5))))
+            Assert.InRange((await nearLimit.Content.ReadFromJsonAsync<SessionRenewed>())!.ExpiresUtc,
+                DateTimeOffset.UtcNow.AddMinutes(4), DateTimeOffset.UtcNow.AddMinutes(6));
+        using (var pastLimit = await Renew(Aged(SessionLifetime.Maximum + TimeSpan.FromMinutes(1))))
+            Assert.Equal(HttpStatusCode.Unauthorized, pastLimit.StatusCode);
+
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", renewed.AccessToken);
+        using (await client.PostAsync("/api/v1/identity/logout", null)) { }
+        using var afterSignOut = await Renew(renewed.AccessToken);
+        Assert.Equal(HttpStatusCode.Unauthorized, afterSignOut.StatusCode);
     }
 
     [Fact]

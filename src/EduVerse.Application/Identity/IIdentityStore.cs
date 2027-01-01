@@ -8,6 +8,8 @@ public interface IIdentityStore
     Task<IReadOnlyList<MembershipRecord>> ListMembershipsAsync(Guid userId, CancellationToken ct);
     Task<bool> IsSessionValidAsync(Guid sessionId, Guid tenantId, Guid userId, CancellationToken ct);
     Task CreateSessionAsync(Guid sessionId, Guid tenantId, Guid userId, DateTime expiresUtc, CancellationToken ct);
+    /// <returns>False when the session was revoked or has already expired.</returns>
+    Task<bool> ExtendSessionAsync(Guid sessionId, Guid userId, Guid tenantId, DateTime expiresUtc, CancellationToken ct);
     Task RevokeSessionAsync(Guid sessionId, Guid userId, CancellationToken ct);
     Task RegisterFailureAsync(Guid userId, CancellationToken ct);
     Task RegisterSuccessAsync(Guid userId, CancellationToken ct);
@@ -32,7 +34,7 @@ public interface IPasswordService
 
 public interface IAccessTokenIssuer
 {
-    string Issue(Guid userId, Guid tenantId, Guid sessionId, string role, DateTimeOffset expiresUtc);
+    string Issue(Guid userId, Guid tenantId, Guid sessionId, string role, DateTimeOffset expiresUtc, DateTimeOffset signedInUtc);
 }
 
 public enum PasswordLinkDelivery { NotConfigured, Email, Folder }
