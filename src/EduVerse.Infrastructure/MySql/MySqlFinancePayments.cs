@@ -42,6 +42,27 @@ public sealed partial class MySqlFinanceStore
   return new ConcessionRecord(id,req.ChargeId,req.Category,req.Reason,req.Amount);
  }
 
+ /// <summary>Year (India time) then a running number per institution, for example 2026000001.
+ /// A payment that is refused rolls the counter back, so receipt numbers have no gaps.</summary>
+ private static async Task<string> NextReceiptNumberAsync(MySqlConnection db,MySqlTransaction tx,Guid tenant,CancellationToken ct)
+ {
+  var year=FinanceService.Today().Year;
+  await using(var next=new MySqlCommand("""
+   INSERT INTO finance_receipt_counters(tenant_id,receipt_year,last_number) VALUES(@tenant,@year,1)
+   ON DUPLICATE KEY UPDATE last_number=last_number+1
+   """,db,tx))
+  {
+   Add(next,("@tenant",Id(tenant)),("@year",year));
+   await next.ExecuteNonQueryAsync(ct);
+  }
+  await using var read=new MySqlCommand("""
+   SELECT last_number FROM finance_receipt_counters
+   WHERE tenant_id=@tenant AND receipt_year=@year FOR UPDATE
+   """,db,tx);
+  Add(read,("@tenant",Id(tenant)),("@year",year));
+  return $"{year}{Convert.ToInt64(await read.ExecuteScalarAsync(ct)):D6}";
+ }
+
  public async Task<PaymentRecord?> CollectAsync(Guid tenant,Guid actor,PaymentCreate req,string key,CancellationToken ct)
  {
   var digest=Digest(Id(req.CampusId),Id(req.InstallmentId),req.Amount.ToString("F2",System.Globalization.CultureInfo.InvariantCulture),
@@ -112,7 +133,7 @@ public sealed partial class MySqlFinanceStore
   if(req.Amount>installmentAmount-installmentPaid+installmentRefunded)
    throw new FinanceConflictException("Payment exceeds outstanding installment.");
   var id=Guid.NewGuid();
-  var receipt="EVR-"+id.ToString("N").ToUpperInvariant();
+  var receipt=await NextReceiptNumberAsync(db,tx,tenant,ct);
   await using(var cmd=new MySqlCommand("""
    INSERT INTO finance_payments(id,tenant_id,campus_id,charge_id,installment_id,amount,method,
     external_reference,idempotency_key,request_sha256,receipt_number,collected_by)

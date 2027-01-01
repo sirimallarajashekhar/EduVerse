@@ -126,7 +126,7 @@
     await refreshStudentDetails();
   }
   async function run(work) {
-    try {await work();status('Operation completed.');}
+    try {status(await work() || 'Operation completed.');}
     catch (error) {status(error.message);}
   }
   $('application-form')?.addEventListener('submit', (e) => {
@@ -142,10 +142,11 @@
     e.preventDefault();run(async () => {
       const application = applications.find((a) => a.id === val('approved'));
       if (!application) throw Error('Approve an admission first.');
-      await call('', 'POST', {
+      const saved = await call('', 'POST', {
         campusId: campus(), applicationId: application.id,
         givenName: application.givenName, familyName: application.familyName, dateOfBirth: application.dateOfBirth
       });await refresh();
+      return saved.givenName + ' ' + saved.familyName + ' registered. Admission number ' + saved.admissionNumber + '.';
     });
   });
   $('guardian-form')?.addEventListener('submit', (e) => {
@@ -199,7 +200,7 @@
     select('campus', campuses, (c) => c.name + ' (' + c.code + ')', 'Select a campus');
     select('target-campus', campuses, (c) => c.name + ' (' + c.code + ')', 'Select destination');
     if (campuses.length) {$('campus') ? $('campus').value = campuses[0].id : void 0;await refresh();}
-    status(campuses.length ? 'Admissions dashboard ready.' : 'Create a campus first.');
+    return campuses.length ? 'Admissions dashboard ready.' : 'Create a campus first.';
   }
   run(initialize);
 })();

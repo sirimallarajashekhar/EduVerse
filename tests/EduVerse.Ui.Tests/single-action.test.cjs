@@ -159,6 +159,19 @@ test('Withdrawing asks which course only when a student has several',async()=>{
  assert.equal(field.hidden,true);
  page.dom.window.close();
 });
+test('Registering a student shows the new admission number',async()=>{
+ const application={id:'a1',applicationNumber:7,givenName:'Divya',familyName:'Nair',dateOfBirth:'2014-06-15',status:'APPROVED'};
+ const page=await openActivity('StudentAdmin/Index.cshtml','student-admin.js','/admin/students/activities/student-form','student-form','student-form',null,
+  [['campuses',[{id:'c1',name:'Main',code:'MAIN'}]],['/applications',[application]]]);
+ const {doc,w}=page,fetched=w.fetch;
+ assert.equal(doc.getElementById('status').textContent,'Admissions dashboard ready.');
+ w.fetch=async(target,options={})=>options.method==='POST'
+  ?{ok:true,status:201,json:async()=>({...application,id:'s1',admissionNumber:'20260004'})}:fetched(target,options);
+ doc.getElementById('approved').value='a1';
+ doc.getElementById('student-form').dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true}));await page.settle();
+ assert.equal(doc.getElementById('status').textContent,'Divya Nair registered. Admission number 20260004.');
+ page.dom.window.close();
+});
 test('Rank list loads for a published examination',async()=>{
  const page=await openActivity('ExamAdmin/Index.cshtml','exam-admin.js','/admin/exams/activities/rank-list','rank-list','rank-list',null,
   [['/ranks',[{rank:1,groupRank:1,enrollmentId:'e1',student:'Asha Rao',admissionNumber:'EV-1',group:'JEE Morning',total:240,maximum:300,percentage:80}]],

@@ -31,6 +31,11 @@ Apply `database/migrations/008_fees_finance.sql` after migrations 001–007 usin
 
 All POST bodies are typed. An administrator selects their campus, never an arbitrary tenant. API authorization is repeated on retries.
 
+## Receipt numbers — 029
+Apply `database/migrations/029_numeric_receipt_numbers.sql` before deploying this version; recording a payment fails
+without it. New receipts are numbered per institution: the year (India time) then a six-digit running number, for example
+`2026000001`, restarting each year. Receipts issued earlier keep their `EVR-...` number.
+
 ## Student discounts and monthly fees — 026
 Apply `database/migrations/026_monthly_fees_and_discounts.sql` before deploying this version.
 
