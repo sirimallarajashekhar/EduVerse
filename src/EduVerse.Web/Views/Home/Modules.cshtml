@@ -3,54 +3,58 @@
 }
 @if(User.IsInRole("ADMIN"))
 {
-    <header class="d-flex flex-wrap align-items-start justify-content-between gap-3 mb-4">
+    ViewData["TopbarHeading"] = "Institution dashboard";
+    ViewData["TopbarIntro"] = "Manage your institution from one workspace. Only subscribed modules are available.";
+    <section class="ev-welcome" aria-labelledby="institution-welcome-heading">
+        <partial name="_LeafArt" />
+        <partial name="_SchoolScene" />
         <div>
-            <p class="ev-eyebrow mb-2">INSTITUTION / OVERVIEW</p>
-            <h1 class="h2 fw-bold mb-2" id="institution-name">Institution dashboard</h1>
-            <p class="text-secondary mb-0">Manage your institution from one workspace. Only subscribed modules are available.</p>
+            <h2 id="institution-welcome-heading">Welcome to EduVerse</h2>
+            <p>Your institution dashboard at a glance</p>
         </div>
-        <a class="btn btn-outline-primary" href="/admin/institution">Institution settings</a>
-    </header>
-    <section class="ev-card p-4 mb-4" aria-labelledby="institution-identity-heading">
-        <div class="d-flex align-items-start justify-content-between flex-wrap gap-3">
-            <div>
-                <h2 class="h6 fw-semibold mb-2" id="institution-identity-heading">Institution at a glance</h2>
-                <p id="institution-plan" class="text-secondary mb-1">Checking subscription…</p>
-                <p id="institution-onboarding" class="ev-micro-label mb-0">Checking onboarding status…</p>
-            </div>
-            <span class="badge rounded-pill text-bg-light border" id="institution-type">Loading type…</span>
-        </div>
+        <a class="btn btn-primary" href="/admin/institution"><ev-icon name="gear" />Institution settings</a>
     </section>
-    <section class="mb-4" aria-labelledby="institution-metrics-heading">
-        <h2 class="ev-section-heading mb-3" id="institution-metrics-heading">Institution metrics</h2>
-        <div class="row g-3" id="institution-overview-metrics" aria-live="polite">
-            <div class="col-sm-6 col-xl-3"><article class="ev-card p-4 h-100"><p class="ev-stat-label">Campuses</p><h3 class="ev-stat-value" id="overview-campus-count">—</h3></article></div>
-            <div class="col-sm-6 col-xl-3"><article class="ev-card p-4 h-100"><p class="ev-stat-label">Departments</p><h3 class="ev-stat-value" id="overview-department-count">—</h3></article></div>
-            <div class="col-sm-6 col-xl-3"><article class="ev-card p-4 h-100"><p class="ev-stat-label">Buildings</p><h3 class="ev-stat-value" id="overview-building-count">—</h3></article></div>
-            <div class="col-sm-6 col-xl-3"><article class="ev-card p-4 h-100"><p class="ev-stat-label">Active members</p><h3 class="ev-stat-value" id="overview-member-count">—</h3></article></div>
+    <section class="ev-card ev-glance" aria-labelledby="institution-identity-heading">
+        <span class="ev-disc ev-disc-lg"><ev-icon name="bank" /></span>
+        <div>
+            <h2 id="institution-identity-heading"><span id="institution-name">Institution at a glance</span></h2>
+            <p id="institution-plan">Checking subscription…</p>
+            <p id="institution-onboarding">Checking onboarding status…</p>
         </div>
-        <p class="small text-secondary mt-2 mb-0">Live institution administration figures from your tenant-secured EduVerse REST API.</p>
+        <span class="ev-pill ev-pill-dot" id="institution-type">Loading type…</span>
     </section>
-    <section class="ev-card p-4 mb-4" aria-labelledby="institution-actions-heading">
-        <div class="d-flex justify-content-between gap-2 flex-wrap align-items-start mb-3">
+    <section aria-labelledby="institution-metrics-heading">
+        <h2 class="ev-heading" id="institution-metrics-heading"><ev-icon name="chart" />Institution metrics</h2>
+        <div class="ev-metrics" id="institution-overview-metrics" aria-live="polite">
+            <a class="ev-metric" href="/admin/institution/activities/campuses-list"><span class="ev-disc ev-disc-lg"><ev-icon name="cap" /></span><span><span class="ev-metric-label">Campuses</span><span class="ev-metric-value" id="overview-campus-count">—</span></span><span class="ev-go"><ev-icon name="arrow" /></span></a>
+            <a class="ev-metric" href="/admin/institution/activities/departments-list"><span class="ev-disc ev-disc-lg"><ev-icon name="building" /></span><span><span class="ev-metric-label">Departments</span><span class="ev-metric-value" id="overview-department-count">—</span></span><span class="ev-go"><ev-icon name="arrow" /></span></a>
+            <a class="ev-metric" href="/admin/institution/activities/buildings-list"><span class="ev-disc ev-disc-lg"><ev-icon name="building" /></span><span><span class="ev-metric-label">Buildings</span><span class="ev-metric-value" id="overview-building-count">—</span></span><span class="ev-go"><ev-icon name="arrow" /></span></a>
+            <a class="ev-metric" href="/admin/users/activities/user-rows"><span class="ev-disc ev-disc-lg"><ev-icon name="users" /></span><span><span class="ev-metric-label">Active members</span><span class="ev-metric-value" id="overview-member-count">—</span></span><span class="ev-go"><ev-icon name="arrow" /></span></a>
+        </div>
+        <p class="ev-footnote"><ev-icon name="info" />Live institution administration figures from your tenant-secured EduVerse REST API.</p>
+    </section>
+    <section class="ev-card ev-quick" aria-labelledby="institution-actions-heading">
+        <div class="ev-quick-head">
+            <ev-icon name="bolt" />
             <div>
-                <h2 class="ev-section-heading" id="institution-actions-heading">Quick actions</h2>
-                <p class="small text-secondary mb-0">Shortcuts only to modules your subscription enables.</p>
+                <h2 id="institution-actions-heading">Quick actions</h2>
+                <p>Shortcuts only to modules your subscription enables.</p>
             </div>
-            <span class="badge rounded-pill text-bg-light border" id="institution-enabled-count">Loading…</span>
+            <span class="ev-pill" id="institution-enabled-count">Loading…</span>
         </div>
         <div id="institution-quick-actions" class="d-flex flex-wrap gap-2" aria-live="polite">
             <span class="text-secondary small">Loading available actions…</span>
         </div>
     </section>
-    <section class="ev-card p-4" aria-labelledby="institution-modules-heading">
-        <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
+    <section aria-labelledby="institution-modules-heading">
+        <div class="ev-modules-head">
+            <ev-icon name="box" />
             <div>
-                <h2 class="ev-section-heading" id="institution-modules-heading">Available modules</h2>
-                <p class="small text-secondary mb-0">Modules, filtered by institution type and subscription.</p>
+                <h2 id="institution-modules-heading">Available modules</h2>
+                <p>Modules, filtered by institution type and subscription.</p>
             </div>
-            <label class="small text-secondary" for="institution-module-filter">Module filter
-                <select class="form-select form-select-sm mt-1" id="institution-module-filter">
+            <label for="institution-module-filter">Module filter
+                <select class="form-select form-select-sm" id="institution-module-filter">
                     <option value="all">All modules</option>
                     <option value="enabled">Available</option>
                     <option value="disabled">Subscription required</option>

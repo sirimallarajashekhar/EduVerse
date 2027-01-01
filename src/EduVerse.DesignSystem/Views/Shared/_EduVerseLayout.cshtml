@@ -1,3 +1,4 @@
+@{ var signedIn = User.Identity?.IsAuthenticated == true; var landing = User.IsInRole("PLATFORM_SUPER_ADMIN") ? "/platform/console" : "/modules"; }
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -11,59 +12,48 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
 </head>
-<body>
-  <div class="d-flex min-vh-100">
-    <aside class="ev-sidebar p-3" aria-label="Main navigation">
-      @if (User.Identity?.IsAuthenticated == true && !User.IsInRole("PLATFORM_SUPER_ADMIN"))
-      {
-        <img data-ev-institution-logo class="ev-institution-logo mb-3" alt="Institution logo" hidden />
-      }
-      <a class="ev-brand d-block mb-4" href="/">EduVerse <span>ERP</span></a>
-      <div class="ev-nav-label mb-2">PLATFORM</div>
-      <nav aria-label="Modules">
-        <a class="ev-nav-item" href="/">Dashboard</a>
-        @if (User.IsInRole("PLATFORM_SUPER_ADMIN"))
-        {
-          <a class="ev-nav-item" href="/platform/registrations">School Approvals</a>
-        }
-        @if (User.IsInRole("ADMIN"))
-        {
-          <div id="tenant-module-navigation" role="group" aria-label="Institution modules">
-            <span class="text-white-50 small">Loading institution modules…</span>
+<body class="@(signedIn ? "ev-app-shell" : "ev-public-shell")">
+  <a class="ev-skip-link" href="#main-content">Skip to main content</a>
+  @if (signedIn)
+  {
+    <div class="ev-workspace">
+      <div id="ev-nav-backdrop" class="ev-nav-backdrop" hidden></div>
+      <aside class="ev-workspace-sidebar" id="ev-sidebar" aria-label="Primary workspace navigation">
+        <partial name="_SidebarBrand" model="landing" />
+        <nav class="ev-sidebar-nav" aria-label="Main navigation">
+          <a class="ev-nav-item" href="@landing"><span class="ev-nav-icon"><ev-icon name="home" /></span><span>Dashboard</span></a>
+          @if (User.IsInRole("PLATFORM_SUPER_ADMIN"))
+          {
+            <a class="ev-nav-item" href="/platform/registrations"><span class="ev-nav-icon"><ev-icon name="shield" /></span><span>Institution approvals</span></a>
+          }
+          @if (User.IsInRole("ADMIN"))
+          {
+            <div class="ev-nav-label">INSTITUTION</div>
+            <div id="tenant-module-navigation" class="ev-module-nav" role="group" aria-label="Institution modules">
+              <span class="ev-sidebar-hint">Loading institution modules…</span>
+            </div>
+          }
+          <div id="module-navigation" role="group" aria-label="Installed modules">
+            <span class="ev-sidebar-hint">Loading modules…</span>
           </div>
-        }
-                <div id="module-navigation" role="group" aria-label="Installed modules">
-          <span class="text-white-50 small">Loading modules…</span>
-        </div>
-      </nav>
-      <div class="ev-sidebar-footer">Schools, colleges &amp; training centres</div>
-    </aside>
-    <div class="flex-grow-1 ev-page">
-      <header class="ev-topbar d-flex align-items-center justify-content-between px-4 py-3">
-        <span class="fw-semibold">@ViewData["Title"]</span>
-        @if (User.Identity?.IsAuthenticated == true)
-        {
-          <div class="d-flex align-items-center gap-3">
-            @if (!User.IsInRole("PLATFORM_SUPER_ADMIN"))
-            {
-              <partial name="_NotificationBell" />
-            }
-            <span id="ev-theme-switch"></span>
-            <span class="small text-secondary">@User.Identity.Name</span>
-            <form method="post" action="@(User.IsInRole("PLATFORM_SUPER_ADMIN") ? "/platform/logout" : "/account/logout")" class="mb-0">
-              @Html.AntiForgeryToken()
-              <button class="btn btn-sm btn-outline-secondary" type="submit">Sign out</button>
-            </form>
-          </div>
-        }
-        else
-        {
-          <div class="d-flex gap-2 align-items-center"><span id="ev-theme-switch"></span><a href="/register-institution" class="btn btn-sm btn-outline-primary">Register school</a><a href="/account/login" class="btn btn-sm btn-primary">Sign in</a></div>
-        }
-      </header>
-      <main class="container-fluid px-4 py-4">@RenderBody()</main>
+        </nav>
+        <div class="ev-sidebar-footer"><span class="ev-sidebar-status" aria-hidden="true"></span>EduVerse · Secure workspace</div>
+      </aside>
+      <div class="ev-workspace-body">
+        <partial name="_WorkspaceTopbar" />
+        <main id="main-content" class="ev-workspace-content" tabindex="-1">@RenderBody()</main>
+      </div>
     </div>
-  </div>
+  }
+  else
+  {
+    <header class="ev-public-topbar">
+      <a class="ev-public-brand" href="/">EduVerse ERP</a>
+      <nav aria-label="Sign in options" class="d-flex flex-wrap gap-2"><span id="ev-theme-switch"></span><a href="/account/login" class="btn btn-primary btn-sm">Sign in</a></nav>
+    </header>
+    <main id="main-content" class="container py-5" tabindex="-1">@RenderBody()</main>
+  }
+  <script asp-append-version="true" src="/_content/EduVerse.DesignSystem/js/workspace-shell.js" defer></script>
   <script asp-append-version="true" src="/_content/EduVerse.DesignSystem/js/navigation.js" defer></script>
   <script asp-append-version="true" src="/_content/EduVerse.DesignSystem/js/brand-logo.js" defer></script>
   <script asp-append-version="true" src="/_content/EduVerse.DesignSystem/js/notifications.js" defer></script>

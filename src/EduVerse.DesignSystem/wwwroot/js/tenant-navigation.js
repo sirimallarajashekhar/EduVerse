@@ -12,6 +12,19 @@
     return item;
   };
 
+  const icons = { institution:'bank', users:'user', academics:'book', students:'users', attendance:'calendar',
+    finance:'rupee', exams:'trophy', operations:'bus', learning:'chat', college:'cap', reporting:'chart',
+    workflows:'flow', ams:'box', hrms:'briefcase' };
+  const SVG = 'http://www.w3.org/2000/svg';
+  const icon = id => {
+    const svg = document.createElementNS(SVG, 'svg'), use = document.createElementNS(SVG, 'use');
+    svg.setAttribute('class', 'ev-icon');
+    svg.setAttribute('aria-hidden', 'true');
+    use.setAttribute('href', '/_content/EduVerse.DesignSystem/img/icons.svg?v=1#' + (icons[id] || 'grid'));
+    svg.append(use);
+    return svg;
+  };
+
   const kindLabel = kind => ({ Mixed: 'School & College', Training: 'Training centre' })[kind] || kind;
 
   function renderNavigation(modules) {
@@ -23,7 +36,10 @@
       return;
     }
     for (const module of enabled) {
-      const a = make('a', module.name, 'ev-nav-item');
+      const a = make('a', undefined, 'ev-nav-item');
+      const symbol = make('span', undefined, 'ev-nav-icon');
+      symbol.append(icon(module.id));
+      a.append(symbol, make('span', module.name));
       a.href = module.route;
       if (location.pathname === module.route ||
           location.pathname.startsWith(module.route + '/')) a.setAttribute('aria-current', 'page');
@@ -44,8 +60,9 @@
     for (const module of selected) {
       const column = make('div', undefined, 'col-md-6 col-xl-4');
       const card = make('article', undefined, 'ev-card ev-module-tile p-4 h-100 d-flex flex-column');
-      card.dataset.evColor = ({finance:'green',reporting:'green',students:'purple',hrms:'purple',operations:'amber',ams:'amber',learning:'rose'})[module.id] || 'blue';
-      const emblem = make('span', '▦', 'ev-module-symbol');
+      const tone = ({finance:'green',reporting:'green',institution:'green',students:'violet',hrms:'violet',exams:'violet',operations:'amber',ams:'amber',academics:'amber'})[module.id] || 'teal';
+      const emblem = make('span', undefined, 'ev-module-symbol ev-tone-' + tone);
+      emblem.append(icon(module.id));
       emblem.setAttribute('aria-hidden', 'true');
       card.append(emblem);
       card.append(make('h3', module.name, 'h6 fw-semibold mb-2'));
@@ -86,8 +103,9 @@
       return;
     }
     for (const module of enabled.slice(0, 7)) {
-      const link = make('a', module.name, 'btn btn-outline-primary btn-sm');
+      const link = make('a', undefined, 'ev-quick-link');
       link.href = module.route;
+      link.append(icon(module.id), make('span', module.name));
       host.append(link);
     }
   }
@@ -129,7 +147,7 @@
     const data = await result.json();
     renderNavigation(data.modules);
     if (el('institution-name')) el('institution-name').textContent =
-      data.institutionName + ' · ' + kindLabel(data.institutionKind);
+      data.institutionName + (el('institution-type') ? '' : ' · ' + kindLabel(data.institutionKind));
     if (el('institution-plan')) el('institution-plan').textContent =
       'Subscription: ' + (data.planCode || 'Unassigned');
     if (el('institution-type')) el('institution-type').textContent = kindLabel(data.institutionKind);
