@@ -36,6 +36,11 @@
           <div id="module-navigation" role="group" aria-label="Installed modules">
             <span class="ev-sidebar-hint">Loading modules…</span>
           </div>
+          @if (signedIn && !User.IsInRole("PLATFORM_SUPER_ADMIN"))
+          {
+            <div class="ev-nav-label">HELP</div>
+            <a class="ev-nav-item" href="/feedback"><span class="ev-nav-icon"><ev-icon name="chat" /></span><span>Send feedback</span></a>
+          }
         </nav>
         <div class="ev-sidebar-footer"><span class="ev-sidebar-status" aria-hidden="true"></span>EduVerse · Secure workspace</div>
       </aside>
