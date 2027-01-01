@@ -222,6 +222,11 @@ builder.Services.AddScoped<IAdvancedRbacStore>(p =>
 builder.Services.AddSingleton<IPasswordService, PasswordService>();
 builder.Services.AddSingleton<IAccessTokenIssuer, JwtTokenIssuer>();
 builder.Services.AddSingleton<IPasswordResetMessenger, SmtpPasswordResetMessenger>();
+builder.Services.AddSingleton<FeedbackMailer>();
+builder.Services.AddScoped<FeedbackSenderStore>(p=>new FeedbackSenderStore(
+    p.GetRequiredService<IConfiguration>().GetConnectionString("EduVerse")
+        ?? throw new InvalidOperationException("ConnectionStrings:EduVerse is required."),
+    p.GetRequiredService<ITenantContext>()));
 builder.Services.AddScoped<IIdentityStore>(provider =>
     new MySqlIdentityStore(provider.GetRequiredService<IConfiguration>().GetConnectionString("EduVerse")
         ?? throw new InvalidOperationException("ConnectionStrings:EduVerse must be configured.")));
@@ -276,6 +281,7 @@ app.MapGet("/api/v1/activity-lookups/{resource}",async (string resource,Guid? ca
 app.MapRoleLearningWorkflowEndpoints();
 app.MapNotificationEndpoints();
 app.MapMessagingEndpoints();
+app.MapFeedbackEndpoints();
 app.MapInstitutionEndpoints();
 app.MapInstitutionAdminEndpoints();
 app.MapPlatformApprovalEndpoints();

@@ -66,6 +66,11 @@
             <a href="/portal/parent" class="ev-nav-item"><span class="ev-nav-icon"><ev-icon name="users" /></span><span>Parent workspace</span></a>
             <a href="/portal/student" class="ev-nav-item"><span class="ev-nav-icon"><ev-icon name="cap" /></span><span>Student workspace</span></a>
           }
+          @if(!platformAdmin)
+          {
+            <div class="ev-nav-label">HELP</div>
+            <a href="/feedback" class="ev-nav-item" aria-current="@(currentPath.Equals("/feedback",StringComparison.OrdinalIgnoreCase) ? "page" : null)"><span class="ev-nav-icon"><ev-icon name="chat" /></span><span>Send feedback</span></a>
+          }
         </nav>
         <div class="ev-sidebar-footer"><span class="ev-sidebar-status" aria-hidden="true"></span>EduVerse · Secure workspace</div>
       </aside>

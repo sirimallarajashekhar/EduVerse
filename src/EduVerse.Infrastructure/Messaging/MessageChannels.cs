@@ -5,7 +5,7 @@ using Microsoft.Extensions.Configuration;
 namespace EduVerse.Infrastructure.Messaging;
 
 /// <summary>One message to one address, already composed.</summary>
-public sealed record OutboundMessage(string Address, string Subject, string Body);
+public sealed record OutboundMessage(string Address, string Subject, string Body, string? ReplyTo = null);
 
 /// <summary>
 /// A way of delivering a message. Add an SMS or WhatsApp gateway by implementing this and registering it;
@@ -20,9 +20,9 @@ public interface IMessageChannel
 
 /// <summary>
 /// The configured mail server, shared by password links and notification emails
-/// (settings <c>PasswordReset:Smtp:*</c>).
+/// (settings <c>PasswordReset:Smtp:*</c>). Feedback uses its own account from another settings section.
 /// </summary>
-public sealed class SmtpEmailSender(IConfiguration config) : IMessageChannel
+public sealed class SmtpEmailSender(IConfiguration config, string section = "PasswordReset:Smtp") : IMessageChannel
 {
     // Shorter than the portal's API timeout, so a slow mail server is reported as "not sent".
     private static readonly TimeSpan SendTimeout = TimeSpan.FromSeconds(6);
@@ -31,28 +31,29 @@ public sealed class SmtpEmailSender(IConfiguration config) : IMessageChannel
 
     public async Task SendAsync(OutboundMessage outbound, CancellationToken ct)
     {
-        var from = config["PasswordReset:Smtp:From"]
-            ?? throw new InvalidOperationException("PasswordReset:Smtp:From is not configured.");
+        var from = config[section + ":From"]
+            ?? throw new InvalidOperationException(section + ":From is not configured.");
         using var message = new MailMessage(from, outbound.Address) { Subject = outbound.Subject, Body = outbound.Body };
+        if (outbound.ReplyTo is not null) message.ReplyToList.Add(outbound.ReplyTo);
         using var smtp = new SmtpClient();
 
         // Local testing without a mail server: write .eml files to a folder instead of sending.
-        var pickup = config["PasswordReset:Smtp:PickupDirectory"];
+        var pickup = config[section + ":PickupDirectory"];
         if (!string.IsNullOrWhiteSpace(pickup))
         {
             if (!Uri.TryCreate(config["PasswordReset:Url"], UriKind.Absolute, out var url) || !url.IsLoopback)
-                throw new InvalidOperationException("PasswordReset:Smtp:PickupDirectory is for local testing only.");
+                throw new InvalidOperationException(section + ":PickupDirectory is for local testing only.");
             smtp.DeliveryMethod = SmtpDeliveryMethod.SpecifiedPickupDirectory;
             smtp.PickupDirectoryLocation = pickup;
         }
         else
         {
-            smtp.Host = config["PasswordReset:Smtp:Host"]
-                ?? throw new InvalidOperationException("PasswordReset:Smtp:Host is not configured.");
-            smtp.Port = int.TryParse(config["PasswordReset:Smtp:Port"], out var port) ? port : 587;
+            smtp.Host = config[section + ":Host"]
+                ?? throw new InvalidOperationException(section + ":Host is not configured.");
+            smtp.Port = int.TryParse(config[section + ":Port"], out var port) ? port : 587;
             smtp.EnableSsl = true;
             smtp.Credentials = new NetworkCredential(
-                config["PasswordReset:Smtp:Username"], config["PasswordReset:Smtp:Password"]);
+                config[section + ":Username"], config[section + ":Password"]);
         }
 
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);

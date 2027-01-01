@@ -1,0 +1,24 @@
+@using EduVerse.Contracts
+@model EduVerse.Web.Models.FeedbackForm
+@{ ViewData["Title"] = "Send feedback"; }
+<div class="ev-module-workspace">
+  <p class="ev-eyebrow">EduVerse · Help</p>
+  <h1 class="h2">Send feedback</h1>
+  <p class="text-secondary">Tell the EduVerse team about a problem or an idea. Your name, email address and institution name are sent with your message so they can reply.</p>
+  <section class="ev-card p-4" style="max-width:640px">
+    @if (TempData["Info"] is string message) { <div class="alert alert-info" role="status">@message</div> }
+    <div asp-validation-summary="All" class="text-danger" role="alert"></div>
+    <form method="post" action="/feedback">
+      @Html.AntiForgeryToken()
+      <label asp-for="Category" class="form-label">What is it about?</label>
+      <select asp-for="Category" class="form-select mb-3" required>
+        <option value="">Choose…</option>
+        @foreach (var category in FeedbackRequest.Categories) { <option value="@category">@category</option> }
+      </select>
+      <label asp-for="Message" class="form-label">Your message</label>
+      <textarea asp-for="Message" class="form-control" rows="7" maxlength="@FeedbackRequest.MaxMessageLength" required aria-describedby="feedback-hint"></textarea>
+      <p id="feedback-hint" class="small text-secondary">Up to @FeedbackRequest.MaxMessageLength characters. Please leave out passwords and private student details.</p>
+      <button class="btn btn-primary" type="submit">Send feedback</button>
+    </form>
+  </section>
+</div>
