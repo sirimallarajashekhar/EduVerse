@@ -222,7 +222,12 @@ builder.Services.AddScoped<IAdvancedRbacStore>(p =>
 builder.Services.AddSingleton<IPasswordService, PasswordService>();
 builder.Services.AddSingleton<IAccessTokenIssuer, JwtTokenIssuer>();
 builder.Services.AddSingleton<IPasswordResetMessenger, SmtpPasswordResetMessenger>();
+builder.Services.AddSingleton<SecretBox>();
 builder.Services.AddSingleton<FeedbackMailer>();
+builder.Services.AddScoped<FeedbackStore>(p=>new FeedbackStore(
+    p.GetRequiredService<IConfiguration>().GetConnectionString("EduVerse")
+        ?? throw new InvalidOperationException("ConnectionStrings:EduVerse is required."),
+    p.GetRequiredService<SecretBox>()));
 builder.Services.AddScoped<FeedbackSenderStore>(p=>new FeedbackSenderStore(
     p.GetRequiredService<IConfiguration>().GetConnectionString("EduVerse")
         ?? throw new InvalidOperationException("ConnectionStrings:EduVerse is required."),
