@@ -56,7 +56,7 @@ public static class ActivityCatalog
             new("phase23-student-submit","Submit work"),
             new("p23-load-work","View my submissions"),
         }),
-        ["learningreview"] = new("LearningReview activities","/portal/learning-review", new ActivityLink[]
+        ["learningreview"] = new("Learning approvals","/portal/learning-review", new ActivityLink[]
         {
             new("p23-load-reviews","Review learning content"),
         }),

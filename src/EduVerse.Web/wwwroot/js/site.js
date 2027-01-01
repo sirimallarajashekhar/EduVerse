@@ -6,10 +6,10 @@
     const response = await fetch('/bff/system/info', { headers: { Accept: 'application/json' } });
     if (!response.ok) throw new Error('API unavailable');
     const info = await response.json();
-    element.textContent = info.application + ' API ' + info.apiVersion + ' is reachable.';
-    element.className = 'mb-0 text-success';
+    element.textContent = 'All systems operational · ' + info.application + ' ' + info.apiVersion;
+    element.className = 'text-success';
   } catch {
-    element.textContent = 'API is unavailable. Check whether EduVerse.Api is running.';
-    element.className = 'mb-0 text-danger';
+    element.textContent = 'The service is temporarily unavailable. Please try again shortly.';
+    element.className = 'text-danger';
   }
 })();

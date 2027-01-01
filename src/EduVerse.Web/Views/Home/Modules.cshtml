@@ -11,7 +11,7 @@
         </div>
         <a class="btn btn-outline-primary" href="/admin/institution">Institution settings</a>
     </header>
-    <section class="ev-card p-4 mb-4" aria-labelledby="institution-identity-heading">
+    <section class="ev-card ev-welcome p-4 mb-4" aria-labelledby="institution-identity-heading">
         <div class="d-flex align-items-start justify-content-between flex-wrap gap-3">
             <div>
                 <h2 class="h6 fw-semibold mb-2" id="institution-identity-heading">Institution at a glance</h2>
@@ -29,7 +29,7 @@
             <div class="col-sm-6 col-xl-3"><article class="ev-card p-4 h-100"><p class="ev-stat-label">Buildings</p><h3 class="ev-stat-value" id="overview-building-count">—</h3></article></div>
             <div class="col-sm-6 col-xl-3"><article class="ev-card p-4 h-100"><p class="ev-stat-label">Active members</p><h3 class="ev-stat-value" id="overview-member-count">—</h3></article></div>
         </div>
-        <p class="small text-secondary mt-2 mb-0">Live institution administration figures from your tenant-secured EduVerse REST API.</p>
+        <p class="small text-secondary mt-2 mb-0">Live figures for your institution.</p>
     </section>
     <section class="ev-card p-4 mb-4" aria-labelledby="institution-actions-heading">
         <div class="d-flex justify-content-between gap-2 flex-wrap align-items-start mb-3">
@@ -39,7 +39,7 @@
             </div>
             <span class="badge rounded-pill text-bg-light border" id="institution-enabled-count">Loading…</span>
         </div>
-        <div id="institution-quick-actions" class="d-flex flex-wrap gap-2" aria-live="polite">
+        <div id="institution-quick-actions" class="ev-quick-actions d-flex flex-wrap gap-2" aria-live="polite">
             <span class="text-secondary small">Loading available actions…</span>
         </div>
     </section>
@@ -68,7 +68,7 @@ else
     <header class="mb-4">
         <p class="ev-eyebrow mb-2">INSTITUTION / MY WORKSPACE</p>
         <h1 class="h2 fw-bold mb-2">Your EduVerse workspace</h1>
-        <p class="text-secondary">Choose your assigned portal. EduVerse verifies your access and linked records through the API.</p>
+        <p class="text-secondary">Choose your assigned portal. You will only see records linked to your account.</p>
     </header>
     <section class="ev-card p-4">
         <h2 class="ev-section-heading mb-3">Workspaces</h2>

@@ -6,7 +6,7 @@
 
 @Html.AntiForgeryToken()
 
-<p class="text-secondary">Read-only campus analytics. Metrics and exports are calculated by tenant-secured REST APIs.</p>
+<p class="text-secondary">Read-only campus analytics. Metrics and exports cover only your institution.</p>
 <section ev-activities="report-filter" class="ev-card p-4 mb-3">
     <form ev-activities="report-filter" data-ev-action="Generate campus report" data-ev-action-key="report-filter" id="report-filter" class="row g-3">
         <div class="col-md-5"><label for="campus" class="form-label">Campus</label><select id="campus" class="form-select" required></select></div>

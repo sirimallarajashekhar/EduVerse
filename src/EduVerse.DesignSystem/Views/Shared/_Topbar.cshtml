@@ -1,0 +1,22 @@
+@{
+    var platformAdmin = User.IsInRole("PLATFORM_SUPER_ADMIN");
+    var roleLabel = platformAdmin ? "Platform Super Admin" : User.IsInRole("ADMIN") ? "Institution Administrator" : "Institution Member";
+    var name = User.Identity?.Name;
+}
+<header class="ev-workspace-topbar">
+  <div class="ev-topbar-leading">
+    <button type="button" class="ev-mobile-nav-toggle" id="ev-nav-toggle" aria-label="Open navigation" aria-controls="ev-sidebar" aria-expanded="false">☰</button>
+    <div class="ev-page-context">
+      <span class="ev-context-eyebrow">@(platformAdmin ? "Platform" : "Institution")</span>
+      <strong>@(ViewData["Title"] ?? "Dashboard")</strong>
+    </div>
+  </div>
+  <div class="ev-topbar-actions">
+    <span class="ev-user-avatar" aria-hidden="true">@(string.IsNullOrEmpty(name) ? "U" : name[0].ToString().ToUpperInvariant())</span>
+    <div class="ev-user-label"><strong>@name</strong><small>@roleLabel</small></div>
+    <form method="post" action="@(platformAdmin ? "/platform/logout" : "/account/logout")" class="m-0">
+      @Html.AntiForgeryToken()
+      <button class="ev-signout-button" type="submit">Sign out</button>
+    </form>
+  </div>
+</header>

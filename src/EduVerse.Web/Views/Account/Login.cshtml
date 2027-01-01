@@ -1,7 +1,8 @@
 @model EduVerse.Web.Models.LoginForm
 @{ ViewData["Title"] = "Sign in"; }
-<section class="ev-card p-4 mx-auto" style="max-width:440px">
-  <h1 class="h3 mb-3">Sign in to EduVerse</h1>
+<section class="ev-card ev-auth-card p-4">
+  <h1 class="h3">Sign in to EduVerse</h1>
+  <p class="text-secondary mb-4">Use the institution code your school or college gave you.</p>
   <div asp-validation-summary="All" class="text-danger"></div>
   <form method="post" asp-controller="Account" asp-action="Login">
     @Html.AntiForgeryToken()

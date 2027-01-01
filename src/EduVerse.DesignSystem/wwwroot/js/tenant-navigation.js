@@ -23,6 +23,7 @@
     for (const module of enabled) {
       const a = make('a', module.name, 'ev-nav-item');
       a.href = module.route;
+      a.dataset.evIcon = module.id;
       if (location.pathname === module.route ||
           location.pathname.startsWith(module.route + '/')) a.setAttribute('aria-current', 'page');
       nav.append(a);
@@ -42,8 +43,8 @@
     for (const module of selected) {
       const column = make('div', undefined, 'col-md-6 col-xl-4');
       const card = make('article', undefined, 'ev-card ev-module-tile p-4 h-100 d-flex flex-column');
-      card.dataset.evColor = ({finance:'green',reporting:'green',students:'purple',hrms:'purple',operations:'amber',ams:'amber',learning:'rose'})[module.id] || 'blue';
-      const emblem = make('span', '▦', 'ev-module-symbol');
+      const emblem = make('span', undefined, 'ev-module-symbol');
+      emblem.dataset.evIcon = module.id;
       emblem.setAttribute('aria-hidden', 'true');
       card.append(emblem);
       card.append(make('h3', module.name, 'h6 fw-semibold mb-2'));
@@ -85,6 +86,7 @@
     }
     for (const module of enabled.slice(0, 7)) {
       const link = make('a', module.name, 'btn btn-outline-primary btn-sm');
+      link.dataset.evIcon = module.id;
       link.href = module.route;
       host.append(link);
     }

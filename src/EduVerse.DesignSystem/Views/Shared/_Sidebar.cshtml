@@ -1,0 +1,49 @@
+@{
+    var platformAdmin = User.IsInRole("PLATFORM_SUPER_ADMIN");
+    var institutionAdmin = User.IsInRole("ADMIN");
+    var landing = platformAdmin ? "/platform/console" : "/modules";
+    var currentPath = (Context.Request.PathBase + Context.Request.Path).Value ?? "/";
+    string? Current(string path) => currentPath.StartsWith(path, StringComparison.OrdinalIgnoreCase) ? "page" : null;
+}
+<div id="ev-nav-backdrop" class="ev-nav-backdrop" hidden></div>
+<aside class="ev-workspace-sidebar" id="ev-sidebar" aria-label="Primary workspace navigation">
+  <div class="ev-sidebar-brand">
+    <a href="@landing" class="ev-sidebar-brand-link" aria-label="EduVerse dashboard">
+      <img class="ev-brand-emblem" src="/_content/EduVerse.DesignSystem/favicon.svg" alt="" width="34" height="34" />
+      <span>Edu<span class="ev-brand-accent">Verse</span><small>EDUCATION ERP</small></span>
+    </a>
+    <button type="button" class="ev-sidebar-close" id="ev-nav-close" aria-label="Close navigation">×</button>
+  </div>
+  <nav class="ev-sidebar-nav" aria-label="Main navigation">
+    <div class="ev-nav-label">WORKSPACE</div>
+    <a href="@landing" class="ev-nav-item" data-ev-icon="dashboard" aria-current="@(currentPath == landing ? "page" : null)">Dashboard</a>
+    @if(platformAdmin)
+    {
+      <div class="ev-nav-label">PLATFORM</div>
+      <a href="/platform/console/activities/platform-refresh" class="ev-nav-item" data-ev-icon="institution">Institutions</a>
+      <a href="/platform/registrations" class="ev-nav-item" data-ev-icon="platform-approvals" aria-current="@Current("/platform/registrations")">Institution approvals</a>
+      <a href="/platform/console/activities/platform-modules-section" class="ev-nav-item" data-ev-icon="platform-modules">Module catalog</a>
+      <a href="/platform/console/activities/platform-load-actions" class="ev-nav-item" data-ev-icon="platform-api">API actions</a>
+    }
+    else if(institutionAdmin)
+    {
+      <div class="ev-nav-label">INSTITUTION</div>
+      <div id="tenant-module-navigation" class="ev-module-nav" aria-live="polite">
+        <span class="ev-sidebar-hint">Loading permitted modules…</span>
+      </div>
+      <div class="ev-nav-label">INSIGHTS</div>
+      <a href="/admin/reports" class="ev-nav-item" data-ev-icon="reports" aria-current="@Current("/admin/reports")">Reports &amp; Analytics</a>
+      <div class="ev-nav-label">ADMINISTRATION</div>
+      <a href="/admin/rbac" class="ev-nav-item" data-ev-icon="rbac" aria-current="@Current("/admin/rbac")">Roles &amp; permissions</a>
+      <a href="/portal/learning-review" class="ev-nav-item" data-ev-icon="learning-review" aria-current="@Current("/portal/learning-review")">Learning approvals</a>
+    }
+    else
+    {
+      <div class="ev-nav-label">MY PORTALS</div>
+      <a href="/portal/teacher" class="ev-nav-item" data-ev-icon="teacher" aria-current="@Current("/portal/teacher")">Teacher workspace</a>
+      <a href="/portal/parent" class="ev-nav-item" data-ev-icon="parent" aria-current="@Current("/portal/parent")">Parent workspace</a>
+      <a href="/portal/student" class="ev-nav-item" data-ev-icon="student" aria-current="@Current("/portal/student")">Student workspace</a>
+    }
+  </nav>
+  <div class="ev-sidebar-footer"><span class="ev-sidebar-status" aria-hidden="true"></span>EduVerse · Secure workspace</div>
+</aside>
