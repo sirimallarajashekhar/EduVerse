@@ -50,6 +50,18 @@ public static class IdentityEndpoints
 
         var protectedGroup = group.MapGroup("").RequireAuthorization();
         protectedGroup.MapGet("/session", () => Results.NoContent());
+        protectedGroup.MapPost("/session/renew", async (ClaimsPrincipal user, IdentityService service, CancellationToken ct) =>
+        {
+            if (!Guid.TryParse(user.FindFirst("sid")?.Value, out var sid) ||
+                !Guid.TryParse(user.FindFirst("sub")?.Value, out var uid) ||
+                !Guid.TryParse(user.FindFirst("tenant_id")?.Value, out var tid) ||
+                user.FindFirst("role")?.Value is not { } role ||
+                JwtTokenIssuer.SignedIn(user) is not { } signedIn)
+                return Results.Unauthorized();
+            return await service.RenewAsync(sid, uid, tid, role, signedIn, ct) is { } renewed
+                ? Results.Ok(new SessionRenewed(renewed.AccessToken, renewed.ExpiresUtc))
+                : Results.Unauthorized();
+        });
         protectedGroup.MapGet("/me", (ClaimsPrincipal user) =>
         {
             var tenant = user.FindFirst("tenant_id")?.Value;

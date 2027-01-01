@@ -41,7 +41,7 @@ public sealed class PlatformApprovalStore(string connectionString, IIdentityStor
         if (Convert.ToInt32(await check.ExecuteScalarAsync(ct))!=1) return null;
         await identities.RegisterSuccessAsync(account.Id,ct);
         var sid=Guid.NewGuid();
-        var expires=DateTimeOffset.UtcNow.AddMinutes(20);
+        var expires=DateTimeOffset.UtcNow+SessionLifetime.Idle;
         await using var cmd=new MySqlCommand("""
             INSERT INTO platform_sessions(id,user_id,expires_utc) VALUES(@sid,@uid,@expires)
             """,db);
@@ -65,6 +65,19 @@ public sealed class PlatformApprovalStore(string connectionString, IIdentityStor
             """,db);
         Add(cmd,"@sid",sessionId.ToString("D")); Add(cmd,"@uid",userId.ToString("D"));
         return Convert.ToInt32(await cmd.ExecuteScalarAsync(ct))==1;
+    }
+
+    /// <returns>False when the session was revoked or has already expired.</returns>
+    public async Task<bool> ExtendSessionAsync(Guid userId,Guid sessionId,DateTime expiresUtc,CancellationToken ct)
+    {
+        await using var db=Open();await db.OpenAsync(ct);
+        await using var cmd=new MySqlCommand("""
+            UPDATE platform_sessions SET expires_utc=GREATEST(expires_utc,@expires)
+            WHERE id=@sid AND user_id=@uid AND revoked_utc IS NULL AND expires_utc>UTC_TIMESTAMP(6)
+            """,db);
+        Add(cmd,"@sid",sessionId.ToString("D")); Add(cmd,"@uid",userId.ToString("D"));
+        Add(cmd,"@expires",expiresUtc);
+        return await cmd.ExecuteNonQueryAsync(ct)==1;
     }
 
     public async Task LogoutAsync(Guid userId,Guid sessionId,CancellationToken ct)

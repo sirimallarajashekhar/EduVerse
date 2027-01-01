@@ -15,6 +15,7 @@ public sealed class PlatformSessionFlowTests
     {
         public int PlatformSessions;
         public int InstitutionSessions;
+        public string? SessionToken;
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request,CancellationToken ct)
         {
             var path=request.RequestUri!.AbsolutePath;
@@ -35,8 +36,17 @@ public sealed class PlatformSessionFlowTests
             if(path=="/api/v1/platform-admin/session")
             {
                 PlatformSessions++;
+                SessionToken=request.Headers.Authorization?.Parameter;
                 return Task.FromResult(new HttpResponseMessage(HttpStatusCode.NoContent));
             }
+            if(path=="/api/v1/platform-admin/session/renew")
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+                {
+                    Content=JsonContent.Create(new
+                    {
+                        accessToken="renewed-operator-token",expiresUtc=DateTimeOffset.UtcNow.AddMinutes(20)
+                    })
+                });
             if(path=="/api/v1/identity/session")
             {
                 InstitutionSessions++;
@@ -92,6 +102,18 @@ public sealed class PlatformSessionFlowTests
         using var modules=await client.GetAsync("/modules");
         Assert.Equal(HttpStatusCode.Redirect,modules.StatusCode);
         Assert.Equal("/platform/console",modules.Headers.Location?.ToString());
+        Assert.Contains("js/session-keepalive.js",consoleHtml);
+        // Without the script's own header (another site's form) nothing is renewed.
+        using(var foreign=await client.PostAsync("/account/session/renew",null))
+            Assert.Equal(HttpStatusCode.BadRequest,foreign.StatusCode);
+        Assert.Equal("test-operator-token",handler.SessionToken);
+        using var renewRequest=new HttpRequestMessage(HttpMethod.Post,"/account/session/renew");
+        renewRequest.Headers.Add("X-EduVerse-Keepalive","1");
+        using(var renewed=await client.SendAsync(renewRequest))
+            Assert.Equal(HttpStatusCode.NoContent,renewed.StatusCode);
+        using(var after=await client.GetAsync("/platform/console"))
+            Assert.Equal(HttpStatusCode.OK,after.StatusCode);
+        Assert.Equal("renewed-operator-token",handler.SessionToken);
         Assert.True(handler.PlatformSessions>0);
         Assert.Equal(0,handler.InstitutionSessions);
     }
