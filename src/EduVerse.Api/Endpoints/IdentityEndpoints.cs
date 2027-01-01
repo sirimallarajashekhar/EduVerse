@@ -24,15 +24,21 @@ public static class IdentityEndpoints
         }).RequireRateLimiting("auth");
 
         group.MapPost("/password-reset/request", async (PasswordResetRequest request,
-            IdentityService service, ILoggerFactory loggers, CancellationToken ct) =>
+            IdentityService service, IPasswordResetMessenger messenger, ILoggerFactory loggers, CancellationToken ct) =>
         {
+            if (messenger.Delivery == PasswordLinkDelivery.NotConfigured)
+            {
+                loggers.CreateLogger("Identity").LogError("Password reset requested, but PasswordReset email settings are missing.");
+                return Results.Accepted(value: new PasswordResetAccepted(PasswordResetAccepted.NotConfigured));
+            }
             try { await service.RequestResetAsync(request.Email, ct); }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
                 // Same response whether account exists or SMTP is unavailable. Never log tokens.
                 loggers.CreateLogger("Identity").LogError("Password reset notification failed.");
             }
-            return Results.Accepted();
+            return Results.Accepted(value: new PasswordResetAccepted(messenger.Delivery == PasswordLinkDelivery.Folder
+                ? PasswordResetAccepted.Folder : PasswordResetAccepted.Email));
         }).RequireRateLimiting("auth");
 
         group.MapPost("/password-reset/confirm", async (PasswordResetConfirm request,

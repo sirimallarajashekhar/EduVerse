@@ -36,18 +36,20 @@
   function list(id, items, label) {
     const host = $(id);host?.replaceChildren();
     for (const item of items) {const li = document.createElement('li');li.textContent = label(item);host?.append(li);}
+    window.evEmpty?.(host);
   }
   const run = async (action) => {try {await action();status('Examination administration ready.');} catch (e) {status(e.message);}};
   async function loadAssessments() {
     assessments = v('exam') ? await request('assessments', 'GET', null, { examId: v('exam') }) : [];
     select('assessment', assessments, (a) => catalog.find((x) => x.id === a.subjectId)?.name +
     ' · ' + a.maxMarks + ' marks', 'Select assessment');
-    list('assessments', assessments, (a) => (catalog.find((x) => x.id === a.subjectId)?.name || a.subjectId) +
+    if (!v('exam')) {$('assessments')?.replaceChildren();window.evEmpty?.($('assessments'), 'Select an examination first.');}
+    else list('assessments', assessments, (a) => (catalog.find((x) => x.id === a.subjectId)?.name || a.subjectId) +
     ' · ' + a.scheduledOn + ' · ' + a.maxMarks + ' max' + (a.minMarks < 0 ? ' · ' + a.minMarks + ' min' : ''));
     const current = exams.find((e) => e.id === v('exam'));
     $('exam-state') ? $('exam-state').textContent = current ? 'Status: ' + current.status : 'Select an exam' : void 0;
     if (!$('mark-form') && assessments.length && $('assessment')) $('assessment').value = assessments[0].id;
-    if (v('assessment')) await loadMarks();else $('mark-list')?.replaceChildren();
+    if (v('assessment')) await loadMarks();else {$('mark-list')?.replaceChildren();window.evEmpty?.($('mark-list'), 'Select an examination and assessment first.');}
     if ($('rank-rows')) await loadRanks(current);
     if (current?.status === 'PUBLISHED') {
       const analytics = await request(current.id + '/analytics');
@@ -69,6 +71,7 @@
       }
       return row;
     }));
+    if (published) window.evEmpty?.($('rank-rows'));
   }
   async function loadMarks() {
     const items = v('assessment') ? await request('marks', 'GET', null, { assessmentId: v('assessment') }) : [];

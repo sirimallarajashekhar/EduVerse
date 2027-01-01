@@ -37,6 +37,7 @@
   function list(id, items, label) {
     const host = $(id);host?.replaceChildren();
     for (const item of items) {const li = document.createElement('li');li.textContent = label(item);host?.append(li);}
+    window.evEmpty?.(host);
   }
   async function updateInstallments() {
     const charge = val('payment-charge');if (!charge) {select('installment', [], (x) => x.id, 'Select installment');return;}
@@ -79,6 +80,7 @@
       }
       row.append(cell);return row;
     }));
+    window.evEmpty?.($('monthly-plans'));
   }
   async function refresh() {
     if (!campus()) return;
@@ -121,6 +123,7 @@
       });
       cell.append(view, download);row.append(cell);body?.append(row);
     }
+    window.evEmpty?.(body);
   }
   async function refreshReferences() {
     const id = campus();

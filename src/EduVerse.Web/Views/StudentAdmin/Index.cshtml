@@ -47,7 +47,7 @@
       <div ev-activities="applications" data-ev-action="View Application review" data-ev-action-key="applications" id="ev-action-applications" class="table-responsive">
         <table class="table table-sm align-middle">
           <thead><tr><th>Application</th><th>Applicant</th><th>Status</th><th>Action</th></tr></thead>
-          <tbody id="applications"></tbody>
+          <tbody id="applications" data-ev-empty="No applications yet."></tbody>
         </table>
       </div>
     </section>
@@ -79,7 +79,7 @@
         <div class="col-12"><label><input id="guardian-primary" type="checkbox" /> Primary guardian</label></div>
         <div class="col-12"><button class="btn btn-outline-primary" type="submit">Save guardian</button></div>
       </form>
-      <ul ev-activities="guardians" data-ev-action="View Parent / guardian" data-ev-action-key="guardians" id="guardians" class="small mt-3"></ul>
+      <ul ev-activities="guardians" data-ev-action="View Parent / guardian" data-ev-action-key="guardians" id="guardians" data-ev-empty="No parents or guardians saved yet." class="small mt-3"></ul>
     </section>
   </div>
 </div>
@@ -92,7 +92,7 @@
         <div class="col-sm-6"><label for="enroll-item" class="form-label">Class / section / course / batch</label><select id="enroll-item" class="form-select" required></select></div>
         <div class="col-12"><button class="btn btn-outline-primary" type="submit">Enroll student</button></div>
       </form>
-      <ul ev-activities="enrollments" data-ev-action="View Academic enrollment" data-ev-action-key="enrollments" id="enrollments" class="small mt-3"></ul>
+      <ul ev-activities="enrollments" data-ev-action="View Academic enrollment" data-ev-action-key="enrollments" id="enrollments" data-ev-empty="No enrollments yet." class="small mt-3"></ul>
       <hr />
 
       <form ev-activities="lifecycle-form" data-ev-action="Change student status" data-ev-action-key="lifecycle-form" id="lifecycle-form" class="row g-2">
@@ -121,7 +121,7 @@
       <div ev-activities="documents" data-ev-action="View Documents &amp; verification" data-ev-action-key="documents" id="ev-action-documents" class="table-responsive mt-3">
         <table class="table table-sm">
           <thead><tr><th>Document</th><th>Status</th><th>Actions</th></tr></thead>
-          <tbody id="documents"></tbody>
+          <tbody id="documents" data-ev-empty="No documents yet."></tbody>
         </table>
       </div>
     </section>

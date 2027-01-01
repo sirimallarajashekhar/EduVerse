@@ -40,6 +40,7 @@
   function list(id, records, label) {
     const host = $(id);host?.replaceChildren();
     records.forEach((record) => {const li = document.createElement('li');li.textContent = label(record);host?.append(li);});
+    window.evEmpty?.(host);
   }
   function button(text, clicked) {
     const b = document.createElement('button');b.type = 'button';b.className = 'btn btn-sm btn-outline-primary';
@@ -49,7 +50,11 @@
     const id = student(),campusId = campus();
     ['guardians', 'enrollments', 'documents', 'lifecycle-enrollment'].forEach((name) => $(name)?.replaceChildren());
     if ($('lifecycle-enrollment-field')) $('lifecycle-enrollment-field').hidden = true;
-    if (!id) return;
+    if (!id) {
+      if ($('student-detail')) $('student-detail').textContent = 'Select a student to see their details.';
+      for (const name of ['guardians', 'enrollments', 'documents']) window.evEmpty?.($(name), 'Select a student first.');
+      return;
+    }
     const selected = students.find((s) => s.id === id);
     $('student-detail') ? $('student-detail').textContent = selected ? selected.admissionNumber + ' · ' + selected.status : '' : void 0;
     const [guardians, enrollments, documents] = await Promise.all([
@@ -83,6 +88,7 @@
       }
       row.append(name, state, actions);host?.append(row);
     }
+    window.evEmpty?.(host);
   }
   document.getElementById('copy-apply-link')?.addEventListener('click', async () => {
     const field = document.getElementById('apply-link');
@@ -115,6 +121,7 @@
       }
       tr.append(td);body?.append(tr);
     });
+    window.evEmpty?.(body);
     select('approved', applications.filter((a) => a.status === 'APPROVED'),
     (a) => a.givenName + ' ' + a.familyName + ' (#' + a.applicationNumber + ')', 'Select an approved application');
     select('student', students, (s) => s.givenName + ' ' + s.familyName + ' · ' + s.admissionNumber, 'Select a student');

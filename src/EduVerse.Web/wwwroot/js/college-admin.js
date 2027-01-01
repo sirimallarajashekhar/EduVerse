@@ -31,6 +31,7 @@
   }
   function list(id, rows, label) {const el = $(id);el?.replaceChildren();
     for (const x of rows) {const item = document.createElement('li');item.textContent = label(x);el?.append(item);}
+    window.evEmpty?.(el);
   }
   async function run(fn) {try {await fn();$('status') ? $('status').textContent = 'College administration ready.' : void 0;}
     catch (e) {$('status') ? $('status').textContent = e.message : void 0;}}
@@ -40,7 +41,10 @@
   async function refreshRegistrations() {
     registrations = [];
     $('registrations')?.replaceChildren();$('term-results')?.replaceChildren();$('transcript') ? $('transcript').textContent = '' : void 0;
-    if (!v('enrollment')) return;
+    if (!v('enrollment')) {
+      for (const id of ['registrations', 'term-results']) window.evEmpty?.($(id), 'Select a student enrollment first.');
+      return;
+    }
     registrations = await call('registrations', 'GET', null, { enrollmentId: v('enrollment') });
     const host = $('registrations');
     for (const x of registrations) {
@@ -66,6 +70,7 @@
       }
       host?.append(li);
     }
+    window.evEmpty?.(host);
     const transcript = await call('transcripts', 'GET', null, { enrollmentId: v('enrollment') });
     $('transcript') ? $('transcript').textContent = 'CGPA ' + transcript.cgpa + ' · Attempted credits ' + transcript.attemptedCredits +
     ' · Earned ' + transcript.earnedCredits + ' · Backlogs ' + transcript.backlogs : void 0;

@@ -31,12 +31,13 @@
   const list = (id, items, label) => {
     const target = $(id);target?.replaceChildren();
     for (const item of items) {const li = document.createElement('li');li.textContent = label(item);target?.append(li);}
+    window.evEmpty?.(target);
   };
   const run = async (work) => {try {await work();status('Attendance administration ready.');} catch (e) {status(e.message);}};
   // Student and staff attendance live on separate pages and load independently.
   async function refreshStudentAttendance() {
     const enrollmentId = val('enrollment');
-    if (!campus() || !enrollmentId) return;
+    if (!campus() || !enrollmentId) {window.evEmpty?.($('student-marks'), 'Select a student enrollment to see attendance.');return;}
     const [marks, summary] = await Promise.all([
     api('students', 'GET', null, { enrollmentId }),
     api('students/summary', 'GET', null, { enrollmentId })]
@@ -58,7 +59,7 @@
     select('teacher', people.filter((p) => assignedIds.has(p.id)), (p) => p.displayName + ' (' + p.email + ')', 'Select assigned teacher');
   }
   async function updateSlots() {
-    if (!campus() || !val('year')) return;
+    if (!campus() || !val('year')) {window.evEmpty?.($('timetable-list'), 'Select an academic year to see its timetable.');return;}
     const slots = await api('timetable', 'GET', null, { academicYearId: val('year') });
     const lookup = (id) => {const x = [...catalog, ...periods, ...people].find((item) => item.id === id);return x?.name || x?.displayName || id;};
     const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
@@ -90,7 +91,7 @@
     // View-only pages have no form to fill in, so show the first record's data immediately.
     if (!$('timetable-form') && years.length && $('year')) $('year').value = years[0].id;
     if (!$('student-mark-form') && enrollments.length && $('enrollment')) $('enrollment').value = enrollments[0].id;
-    if (val('year')) await updateSlots();
+    await updateSlots();
     await refreshStudentAttendance();
     await refreshStaffAttendance();
     const metrics = await api('dashboard');

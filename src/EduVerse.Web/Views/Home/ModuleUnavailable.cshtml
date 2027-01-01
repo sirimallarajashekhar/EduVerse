@@ -1,0 +1,12 @@
+@{
+  var name = Context.Items["UnavailableModule"] as string ?? "This module";
+  var retry = Context.Items["UnavailableModulePath"] as string;
+  ViewData["Title"] = name + " unavailable";
+}
+<section class="ev-card p-4" style="max-width:640px">
+  <h1 class="h3">@name is not available right now</h1>
+  <p class="text-secondary">It runs as a separate app, which is not responding. The rest of EduVerse works as usual.</p>
+  <p class="text-secondary">Try again in a few minutes. If it still does not open, ask the person who runs EduVerse to start it.</p>
+  @if (retry is not null) { <a class="btn btn-primary" href="@retry">Try again</a> }
+  <a class="btn btn-outline-primary" href="/modules">Back to dashboard</a>
+</section>

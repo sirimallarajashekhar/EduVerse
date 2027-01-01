@@ -21,6 +21,7 @@ public sealed class OnboardingSignInTests : IAsyncLifetime
     private sealed class FakeMessenger : IPasswordResetMessenger
     {
         public bool Fail;
+        public PasswordLinkDelivery Delivery { get; set; } = PasswordLinkDelivery.Email;
         public (string Email, string Token, string? Name, string? Code)? Invitation;
         public Task SendAsync(string email, string token, CancellationToken ct) => Task.CompletedTask;
         public Task SendInvitationAsync(string email, string token, string? institutionName,
@@ -188,6 +189,44 @@ public sealed class OnboardingSignInTests : IAsyncLifetime
             Assert.Contains("http://localhost:8200/account/login", text);
         }
         finally { folder.Delete(true); }
+    }
+
+    [Theory]
+    [InlineData(null, "a@example.org", "smtp.example.org", null, PasswordLinkDelivery.NotConfigured)]
+    [InlineData("https://school.example.org/account/reset", null, "smtp.example.org", null, PasswordLinkDelivery.NotConfigured)]
+    [InlineData("https://school.example.org/account/reset", "a@example.org", null, null, PasswordLinkDelivery.NotConfigured)]
+    [InlineData("http://school.example.org/account/reset", "a@example.org", "smtp.example.org", null, PasswordLinkDelivery.NotConfigured)]
+    [InlineData("https://school.example.org/account/reset", "a@example.org", null, "mail", PasswordLinkDelivery.NotConfigured)]
+    [InlineData("https://school.example.org/account/reset", "a@example.org", "smtp.example.org", null, PasswordLinkDelivery.Email)]
+    [InlineData("http://localhost:8200/account/reset", "a@example.org", null, "mail", PasswordLinkDelivery.Folder)]
+    public void DeliveryIsReadFromTheSettings(string? url, string? from, string? host, string? folder, PasswordLinkDelivery expected)
+    {
+        var messenger = new SmtpPasswordResetMessenger(new ConfigurationBuilder().AddInMemoryCollection(
+            new Dictionary<string, string?>
+            {
+                ["PasswordReset:Url"] = url, ["PasswordReset:Smtp:From"] = from,
+                ["PasswordReset:Smtp:Host"] = host, ["PasswordReset:Smtp:PickupDirectory"] = folder
+            }).Build());
+        Assert.Equal(expected, messenger.Delivery);
+    }
+
+    [Theory]
+    [InlineData(PasswordLinkDelivery.Email, PasswordResetAccepted.Email)]
+    [InlineData(PasswordLinkDelivery.Folder, PasswordResetAccepted.Folder)]
+    [InlineData(PasswordLinkDelivery.NotConfigured, PasswordResetAccepted.NotConfigured)]
+    public async Task ResetRequestSaysHowLinksAreSentButNotWhetherTheAccountExists(
+        PasswordLinkDelivery delivery, string expected)
+    {
+        if (factory is null) return;
+        messenger.Delivery = delivery;
+        using var client = factory.CreateClient();
+        foreach (var email in new[] { operatorEmail, Guid.NewGuid().ToString("N") + "@example.org" })
+        {
+            using var response = await client.PostAsJsonAsync("/api/v1/identity/password-reset/request",
+                new PasswordResetRequest(email));
+            Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
+            Assert.Equal(expected, (await response.Content.ReadFromJsonAsync<PasswordResetAccepted>())!.Delivery);
+        }
     }
 
     [Theory]

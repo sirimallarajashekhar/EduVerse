@@ -30,6 +30,7 @@
   function list(id, items, label) {
     const el = $(id);el?.replaceChildren();
     for (const x of items) {const li = document.createElement('li');li.textContent = label(x);el?.append(li);}
+    window.evEmpty?.(el);
   }
   const run = async (fn) => {try {await fn();$('status') ? $('status').textContent = 'Learning dashboard ready.' : void 0;} catch (e) {$('status') ? $('status').textContent = e.message : void 0;}};
   const form = (id, fn) => $(id)?.addEventListener('submit', (e) => {e.preventDefault();run(async () => {await fn();e.target.reset();await refresh();});});
@@ -41,7 +42,8 @@
   }
   async function loadMessages() {
     const rows = v('thread') ? await api('threads/' + v('thread') + '/messages') : [];
-    list('messages', rows, (m) => m.author + ': ' + m.body);
+    if (!v('thread')) {$('messages')?.replaceChildren();window.evEmpty?.($('messages'), 'Select a thread to read its messages.');}
+    else list('messages', rows, (m) => m.author + ': ' + m.body);
   }
   async function progress() {
     $('progress') ? $('progress').textContent = '' : void 0;
@@ -82,6 +84,7 @@
         btn.onclick = () => run(async () => {await api('lessons/' + x.id + '/publish', 'POST', null, { campusId: campus() });await refresh();});li.append(btn);
       }lessonList?.append(li);
     }
+    window.evEmpty?.(lessonList);
     const assignmentList = $('assignments');assignmentList?.replaceChildren();
     for (const x of assignments) {
       const li = document.createElement('li');
@@ -92,6 +95,7 @@
         li.append(btn);
       }assignmentList?.append(li);
     }
+    window.evEmpty?.(assignmentList);
     const submissionList = $('submissions');submissionList?.replaceChildren();
     for (const x of submissions) {
       const li = document.createElement('li');
@@ -112,6 +116,7 @@
       } else li.append(document.createTextNode('Score ' + x.score + ' · ' + x.feedback));
       submissionList?.append(li);
     }
+    window.evEmpty?.(submissionList);
     list('announcements', news, (x) => x.title + ' · ' + x.audience);
     const inboxNode = $('notifications');inboxNode?.replaceChildren();
     for (const x of inbox) {
@@ -123,6 +128,7 @@
         li.append(b);
       }inboxNode?.append(li);
     }
+    window.evEmpty?.(inboxNode);
     $('metrics') ? $('metrics').textContent = 'Lessons ' + metrics.lessons + ' · Published assignments ' + metrics.publishedAssignments +
     ' · Submissions ' + metrics.submitted + ' · Graded ' + metrics.graded + ' · Mean ' + metrics.averagePercentage +
     '% · Announcements ' + metrics.announcements + ' · Threads ' + metrics.threads +

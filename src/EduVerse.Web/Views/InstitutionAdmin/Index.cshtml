@@ -58,7 +58,7 @@
 
       <p id="subscription-status" class="mb-2" aria-live="polite">Loading…</p>
       <div ev-activities="module-features" data-ev-action="View Subscription &amp; module access" data-ev-action-key="module-features" id="module-features" class="small text-secondary"></div>
-      <ul ev-activities="plans-list" data-ev-action="View Available plans" data-ev-action-key="plans-list" id="plans-list" class="small text-secondary mb-0"></ul>
+      <ul ev-activities="plans-list" data-ev-action="View Available plans" data-ev-action-key="plans-list" id="plans-list" data-ev-empty="No plans available." class="small text-secondary mb-0"></ul>
       <p class="text-secondary small mt-3">Plan assignments require authorized operator provisioning.</p>
     </section>
     <section ev-activities="setting-form,settings-list" class="ev-card p-4">
@@ -75,7 +75,7 @@
         <input id="setting-value" maxlength="240" class="form-control mb-2" required />
         <button type="submit" class="btn btn-outline-primary">Save setting</button>
       </form>
-      <ul ev-activities="settings-list" data-ev-action="View Institution settings" data-ev-action-key="settings-list" id="settings-list" class="mt-3 mb-0 small"></ul>
+      <ul ev-activities="settings-list" data-ev-action="View Institution settings" data-ev-action-key="settings-list" id="settings-list" data-ev-empty="No settings saved yet." class="mt-3 mb-0 small"></ul>
     </section>
   </div>
   <div ev-activities="campus-form,campuses-list" class="col-12">
@@ -93,7 +93,7 @@
         <div class="col-md-3"><button type="submit" class="btn btn-primary w-100">Add campus</button></div>
       </form>
 
-      <ul ev-activities="campuses-list" data-ev-action="View Registered campuses" data-ev-action-key="campuses-list" id="campuses-list" class="mb-0 small" aria-live="polite"><li>Loading campuses…</li></ul>
+      <ul ev-activities="campuses-list" data-ev-action="View Registered campuses" data-ev-action-key="campuses-list" id="campuses-list" data-ev-empty="No campuses yet." class="mb-0 small" aria-live="polite"><li>Loading campuses…</li></ul>
     </section>
   </div>
   <div ev-activities="resource-form,departments-list,buildings-list" class="col-12">
@@ -109,8 +109,8 @@
         <div class="col-sm-1"><button ev-activity-submit="true" class="btn btn-primary" type="submit">Add</button></div>
       </form>
       <div ev-activities="departments-list,buildings-list" class="row mt-2 g-3">
-        <div ev-activities="departments-list" class="col-md-6"><ul ev-activities="departments-list" data-ev-action="View Departments" data-ev-action-key="departments-list" id="departments-list"></ul></div>
-        <div ev-activities="buildings-list" class="col-md-6"><ul ev-activities="buildings-list" data-ev-action="View Buildings" data-ev-action-key="buildings-list" id="buildings-list"></ul></div>
+        <div ev-activities="departments-list" class="col-md-6"><ul ev-activities="departments-list" data-ev-action="View Departments" data-ev-action-key="departments-list" id="departments-list" data-ev-empty="No departments yet."></ul></div>
+        <div ev-activities="buildings-list" class="col-md-6"><ul ev-activities="buildings-list" data-ev-action="View Buildings" data-ev-action-key="buildings-list" id="buildings-list" data-ev-empty="No buildings yet."></ul></div>
       </div>
     </section>
   </div>

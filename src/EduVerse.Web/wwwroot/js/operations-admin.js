@@ -37,6 +37,7 @@
   function list(id, rows, label) {
     const host = $(id);host?.replaceChildren();
     for (const r of rows) {const li = document.createElement('li');li.textContent = label(r);host?.append(li);}
+    window.evEmpty?.(host);
   }
   const studentName = (id) => {
     const x = (data.students || []).find((s) => s.id === id);
@@ -59,6 +60,7 @@
       }
       host?.append(li);
     }
+    window.evEmpty?.(host);
   }
   function updateStops() {
     select('assign-stop', (data.stops || []).filter((x) => x.routeId === v('assign-route')), (x) => x.name + ' (#' + x.order + ')', 'Choose pickup');

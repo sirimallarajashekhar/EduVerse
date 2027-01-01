@@ -6,6 +6,19 @@ namespace EduVerse.Api.Security;
 /// <summary>Sends password links through configured SMTP. Never places reset secrets in logs or API responses.</summary>
 public sealed class SmtpPasswordResetMessenger(IConfiguration config) : IPasswordResetMessenger
 {
+    public PasswordLinkDelivery Delivery
+    {
+        get
+        {
+            if (!TryGetBaseUrl(out var url) || string.IsNullOrWhiteSpace(config["PasswordReset:Smtp:From"]))
+                return PasswordLinkDelivery.NotConfigured;
+            if (!string.IsNullOrWhiteSpace(config["PasswordReset:Smtp:PickupDirectory"]))
+                return url.IsLoopback ? PasswordLinkDelivery.Folder : PasswordLinkDelivery.NotConfigured;
+            return string.IsNullOrWhiteSpace(config["PasswordReset:Smtp:Host"])
+                ? PasswordLinkDelivery.NotConfigured : PasswordLinkDelivery.Email;
+        }
+    }
+
     public Task SendAsync(string email, string token, CancellationToken ct)
     {
         var link = PasswordLink(token);
@@ -33,12 +46,15 @@ public sealed class SmtpPasswordResetMessenger(IConfiguration config) : IPasswor
     {
         var baseUrl = config["PasswordReset:Url"]
             ?? throw new InvalidOperationException("PasswordReset:Url is not configured.");
-        // Plain HTTP is accepted for this computer only (local testing).
-        if (!Uri.TryCreate(baseUrl, UriKind.Absolute, out var uri) ||
-            !(uri.Scheme == Uri.UriSchemeHttps || (uri.Scheme == Uri.UriSchemeHttp && uri.IsLoopback)))
+        if (!TryGetBaseUrl(out var uri))
             throw new InvalidOperationException("PasswordReset:Url must be HTTPS.");
         return (uri, baseUrl.TrimEnd('/') + "?token=" + Uri.EscapeDataString(token));
     }
+
+    // Plain HTTP is accepted for this computer only (local testing).
+    private bool TryGetBaseUrl(out Uri url) =>
+        Uri.TryCreate(config["PasswordReset:Url"], UriKind.Absolute, out url!) &&
+        (url.Scheme == Uri.UriSchemeHttps || (url.Scheme == Uri.UriSchemeHttp && url.IsLoopback));
 
     private Task DeliverAsync(string email, string subject, string body, CancellationToken ct) =>
         new SmtpEmailSender(config).SendAsync(new OutboundMessage(email, subject, body), ct);

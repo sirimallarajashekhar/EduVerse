@@ -24,6 +24,7 @@
       const li = document.createElement('li');
       li.textContent = map(item);host?.append(li);
     }
+    window.evEmpty?.(host);
   }
   async function refresh() {
     const [dashboard, profile, settings, departments, buildings, campuses, plans] = await Promise.all([

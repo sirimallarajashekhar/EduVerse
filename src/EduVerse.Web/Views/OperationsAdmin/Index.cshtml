@@ -45,8 +45,8 @@
    <div class="col-sm-5"><label for="reserve-student" class="form-label">Student</label><select id="reserve-student" class="form-select" required></select></div>
    <div class="col-sm-2 d-flex align-items-end"><button class="btn btn-outline-primary" type="submit">Reserve</button></div>
   </form>
-  <ul ev-activities="loan-list" data-ev-action="View Loans and returns" data-ev-action-key="loan-list" id="loan-list" class="small"></ul>
-  <ul ev-activities="reservation-list" data-ev-action="View Reservations" data-ev-action-key="reservation-list" id="reservation-list" class="small"></ul>
+  <ul ev-activities="loan-list" data-ev-action="View Loans and returns" data-ev-action-key="loan-list" id="loan-list" data-ev-empty="No loans yet." class="small"></ul>
+  <ul ev-activities="reservation-list" data-ev-action="View Reservations" data-ev-action-key="reservation-list" id="reservation-list" data-ev-empty="No reservations yet." class="small"></ul>
   <p class="small text-secondary">Overdue fines are calculated at return (₹2 per overdue calendar day, capped at ₹500). No payment is collected here.</p>
  </section></div>
 </div>
@@ -85,7 +85,7 @@
    <div class="col-12"><label for="assign-stop" class="form-label">Pickup stop</label><select id="assign-stop" class="form-select" required></select></div>
    <div class="col-12"><button class="btn btn-primary" type="submit">Assign route</button></div>
   </form>
-  <ul ev-activities="route-assignments" data-ev-action="View Student transport assignments" data-ev-action-key="route-assignments" id="route-assignments" class="small mt-3"></ul>
+  <ul ev-activities="route-assignments" data-ev-action="View Student transport assignments" data-ev-action-key="route-assignments" id="route-assignments" data-ev-empty="No students assigned to transport yet." class="small mt-3"></ul>
  </section></div>
 </div>
 <div ev-activities="block-form,room-form,bed-form,beds-list,hostel-allocation-form,hostel-allocations" class="row g-3">
@@ -110,7 +110,7 @@
    <div class="col-12"><label for="bed-number" class="form-label">Bed number</label><input id="bed-number" maxlength="30" class="form-control" required/></div>
    <div class="col-12"><button class="btn btn-outline-primary" type="submit">Create bed</button></div>
   </form>
-  <ul ev-activities="beds-list" data-ev-action="View Bed inventory" data-ev-action-key="beds-list" id="beds-list" class="small"></ul>
+  <ul ev-activities="beds-list" data-ev-action="View Bed inventory" data-ev-action-key="beds-list" id="beds-list" data-ev-empty="No beds yet." class="small"></ul>
  </section></div>
  <div ev-activities="hostel-allocation-form,hostel-allocations" class="col-lg-4"><section ev-activities="hostel-allocation-form,hostel-allocations" class="ev-card p-4 h-100">
 
@@ -119,7 +119,7 @@
    <div class="col-12"><label for="hostel-bed" class="form-label">Available bed</label><select id="hostel-bed" class="form-select" required></select></div>
    <div class="col-12"><button class="btn btn-primary" type="submit">Allocate bed</button></div>
   </form>
-  <ul ev-activities="hostel-allocations" data-ev-action="View Student bed allocations" data-ev-action-key="hostel-allocations" id="hostel-allocations" class="small mt-3"></ul>
+  <ul ev-activities="hostel-allocations" data-ev-action="View Student bed allocations" data-ev-action-key="hostel-allocations" id="hostel-allocations" data-ev-empty="No beds allocated yet." class="small mt-3"></ul>
   <p class="small text-secondary">Vacate the existing bed before transferring a student to another bed.</p>
  </section></div>
 </div>
