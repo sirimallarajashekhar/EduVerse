@@ -24,7 +24,7 @@
    <div class="col-12"><label for="resource" class="form-label">HTTPS resource link (optional)</label><input id="resource" class="form-control" type="url" maxlength="600"/></div>
    <div class="col-12"><button class="btn btn-primary" type="submit">Save draft lesson</button></div>
   </form>
-  <ul ev-activities="lessons" data-ev-action="View Lessons &amp; learning materials" data-ev-action-key="lessons" id="lessons" class="small mt-3"></ul>
+  <ul ev-activities="lessons" data-ev-action="View Lessons &amp; learning materials" data-ev-action-key="lessons" id="lessons" data-ev-empty="No lessons yet." class="small mt-3"></ul>
  </section></div>
  <div ev-activities="assignment-form,assignments" class="col-lg-6"><section ev-activities="assignment-form,assignments" class="ev-card p-4 h-100">
 
@@ -36,7 +36,7 @@
    <div class="col-sm-6"><label for="max-score" class="form-label">Maximum score</label><input id="max-score" type="number" min=".01" step=".01" class="form-control" required/></div>
    <div class="col-12"><button class="btn btn-primary" type="submit">Save draft assignment</button></div>
   </form>
-  <ul ev-activities="assignments" data-ev-action="View Assignments" data-ev-action-key="assignments" id="assignments" class="small mt-3"></ul>
+  <ul ev-activities="assignments" data-ev-action="View Assignments" data-ev-action-key="assignments" id="assignments" data-ev-empty="No assignments yet." class="small mt-3"></ul>
  </section></div>
 </div>
 <div ev-activities="submission-form,submissions,announcement-form,announcements,notifications" class="row g-3 mb-3">
@@ -49,7 +49,7 @@
    <div class="col-12"><button class="btn btn-outline-primary" type="submit">Record submission</button></div>
   </form>
 
-  <ul ev-activities="submissions" data-ev-action="View Review submissions" data-ev-action-key="submissions" id="submissions" class="small"></ul>
+  <ul ev-activities="submissions" data-ev-action="View Review submissions" data-ev-action-key="submissions" id="submissions" data-ev-empty="No submissions yet." class="small"></ul>
   <p id="progress" class="small text-secondary"></p>
  </section></div>
  <div ev-activities="announcement-form,announcements,notifications" class="col-lg-6"><section ev-activities="announcement-form,announcements,notifications" class="ev-card p-4 h-100">
@@ -60,9 +60,9 @@
    <div class="col-12"><label for="announcement-body" class="form-label">Message</label><textarea id="announcement-body" maxlength="1000" rows="3" class="form-control" required></textarea></div>
    <div class="col-12"><button class="btn btn-primary" type="submit">Publish announcement</button></div>
   </form>
-  <ul ev-activities="announcements" data-ev-action="View Announcements" data-ev-action-key="announcements" id="announcements" class="small mt-3"></ul>
+  <ul ev-activities="announcements" data-ev-action="View Announcements" data-ev-action-key="announcements" id="announcements" data-ev-empty="No announcements yet." class="small mt-3"></ul>
 
-  <ul ev-activities="notifications" data-ev-action="View In-app notifications" data-ev-action-key="notifications" id="notifications" class="small"></ul>
+  <ul ev-activities="notifications" data-ev-action="View In-app notifications" data-ev-action-key="notifications" id="notifications" data-ev-empty="No notifications." class="small"></ul>
  </section></div>
 </div>
 <section ev-activities="message-form,messages" class="ev-card p-3 mb-3"><label for="thread" class="form-label">Thread</label><select id="thread" form="message-form" class="form-select" required></select></section>
@@ -80,7 +80,7 @@
   <div class="col-12"><label for="message" class="form-label">Message</label><textarea id="message" class="form-control" rows="2" maxlength="5000" required></textarea></div>
   <div class="col-12"><button class="btn btn-primary" type="submit">Record message</button></div>
  </form>
- <ul ev-activities="messages" data-ev-action="View Parent–teacher communication (administrator-mediated)" data-ev-action-key="messages" id="messages" class="small mt-3"></ul>
+ <ul ev-activities="messages" data-ev-action="View Parent–teacher communication (administrator-mediated)" data-ev-action-key="messages" id="messages" data-ev-empty="No messages in this thread yet." class="small mt-3"></ul>
 </section>
 
 @section Scripts {<script src="~/js/learning-admin.js" asp-append-version="true"></script>}

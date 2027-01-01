@@ -35,8 +35,12 @@ public interface IAccessTokenIssuer
     string Issue(Guid userId, Guid tenantId, Guid sessionId, string role, DateTimeOffset expiresUtc);
 }
 
+public enum PasswordLinkDelivery { NotConfigured, Email, Folder }
+
 public interface IPasswordResetMessenger
 {
+    /// <summary>Read from settings only; does not contact the mail server.</summary>
+    PasswordLinkDelivery Delivery { get; }
     Task SendAsync(string email, string token, CancellationToken ct);
     Task SendInvitationAsync(string email, string token, string? institutionName, string? institutionCode,
         CancellationToken ct);

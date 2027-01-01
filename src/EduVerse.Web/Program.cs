@@ -24,6 +24,24 @@ app.Use(async (context, next) =>
     context.Response.Headers["X-Content-Type-Options"] = "nosniff";
     await next();
 });
+// Asset Management and Human Resources run as separate apps. Show a page, not a bare browser error, when one is down.
+foreach (var (prefix, name) in new[] { ("/ams", "Asset Management"), ("/hrms", "Human Resources") })
+    app.UseWhen(context => context.Request.Path.StartsWithSegments(prefix), branch => branch.Use(async (context, next) =>
+    {
+        await next(context);
+        if (context.Response.HasStarted || context.Response.StatusCode is not (502 or 503 or 504) ||
+            !HttpMethods.IsGet(context.Request.Method) ||
+            !context.Request.Headers.Accept.ToString().Contains("text/html", StringComparison.OrdinalIgnoreCase))
+            return;
+        var path = context.Request.Path;
+        context.Items["UnavailableModule"] = name;
+        context.Items["UnavailableModulePath"] = prefix;
+        context.SetEndpoint(null);
+        context.Request.RouteValues.Clear();
+        context.Request.Path = "/module-unavailable";
+        try { await next(context); }
+        finally { context.Request.Path = path; }
+    }));
 app.UseHttpsRedirection();
 app.UseStaticFiles();
 app.UseRouting();

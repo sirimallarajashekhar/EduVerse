@@ -129,14 +129,33 @@ public sealed class AccountController(IHttpClientFactory clients, IDataProtectio
     [AllowAnonymous, HttpPost("password-reset"), ValidateAntiForgeryToken]
     public async Task<IActionResult> PasswordReset(ResetRequestForm form, CancellationToken ct)
     {
+        // None of these messages depends on whether the account exists.
+        string error;
         try
         {
             using var response = await clients.CreateClient("EduVerseIdentityApi")
                 .PostAsJsonAsync("api/v1/identity/password-reset/request", new PasswordResetRequest(form.Email), ct);
+            var accepted = response.IsSuccessStatusCode
+                ? await response.Content.ReadFromJsonAsync<PasswordResetAccepted>(cancellationToken: ct) : null;
+            if (accepted?.Delivery is PasswordResetAccepted.Email or PasswordResetAccepted.Folder)
+            {
+                TempData["Info"] = accepted.Delivery == PasswordResetAccepted.Email
+                    ? "If this account exists, an email with a password link is on its way. Check your spam folder too."
+                    : "This EduVerse is set up for testing, so no email is sent. If this account exists, its password link was saved in the mail folder on the computer that runs EduVerse.";
+                return RedirectToAction(nameof(PasswordReset));
+            }
+            error = accepted is not null
+                ? "Email is not set up on this EduVerse, so no password link can be sent. Ask the person who runs EduVerse for help."
+                : response.StatusCode == System.Net.HttpStatusCode.TooManyRequests
+                    ? "Too many attempts. Wait a minute and try again."
+                    : "The password link could not be requested. Please try again later.";
         }
-        catch (HttpRequestException) { }
-        TempData["Info"] = "If this account exists, an email with a password link is on its way. Check your spam folder too.";
-        return RedirectToAction(nameof(PasswordReset));
+        catch (HttpRequestException)
+        {
+            error = "The sign-in service is unavailable, so no link was sent. Please try again later.";
+        }
+        ModelState.AddModelError("", error);
+        return View(form);
     }
 
     [AllowAnonymous, HttpGet("reset")]

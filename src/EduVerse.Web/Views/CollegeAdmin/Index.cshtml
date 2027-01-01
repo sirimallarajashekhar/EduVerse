@@ -23,7 +23,7 @@
    <div class="col-sm-6"><label for="max-semesters" class="form-label">Maximum semesters</label><input id="max-semesters" type="number" min="2" max="16" class="form-control" value="8" required/></div>
    <div class="col-sm-6 d-flex align-items-end"><label><input id="allow-backlogs" type="checkbox"/> Allow backlog progression</label></div>
    <div class="col-12"><button class="btn btn-outline-primary" type="submit">Create regulation</button></div>
-  </form><ul ev-activities="regulations" data-ev-action="View Academic regulations" data-ev-action-key="regulations" id="regulations" class="small mt-3"></ul>
+  </form><ul ev-activities="regulations" data-ev-action="View Academic regulations" data-ev-action-key="regulations" id="regulations" data-ev-empty="No academic regulations yet." class="small mt-3"></ul>
  </section></div>
  <div ev-activities="program-form,programs" class="col-lg-7"><section ev-activities="program-form,programs" class="ev-card p-4 h-100">
 
@@ -33,7 +33,7 @@
    <div class="col-sm-5"><label for="program-code" class="form-label">Code</label><input id="program-code" maxlength="30" class="form-control" required/></div>
    <div class="col-sm-7"><label for="program-name" class="form-label">Program name</label><input id="program-name" maxlength="160" class="form-control" required/></div>
    <div class="col-12"><button class="btn btn-primary" type="submit">Register degree program</button></div>
-  </form><ul ev-activities="programs" data-ev-action="View Degree programs" data-ev-action-key="programs" id="programs" class="small mt-3"></ul>
+  </form><ul ev-activities="programs" data-ev-action="View Degree programs" data-ev-action-key="programs" id="programs" data-ev-empty="No degree programs yet." class="small mt-3"></ul>
  </section></div>
 </div>
 <div ev-activities="semester-form,semesters,course-form,courses" class="row g-3 mb-3">
@@ -45,7 +45,7 @@
    <div class="col-sm-8"><label for="sem-catalog" class="form-label">Catalog semester</label><select id="sem-catalog" class="form-select" required></select></div>
    <div class="col-sm-4"><label for="sem-number" class="form-label">Semester no.</label><input id="sem-number" type="number" min="1" max="16" class="form-control" required/></div>
    <div class="col-12"><button class="btn btn-outline-primary" type="submit">Create semester</button></div>
-  </form><ul ev-activities="semesters" data-ev-action="View Semester registration" data-ev-action-key="semesters" id="semesters" class="small mt-3"></ul>
+  </form><ul ev-activities="semesters" data-ev-action="View Semester registration" data-ev-action-key="semesters" id="semesters" data-ev-empty="No semesters yet." class="small mt-3"></ul>
  </section></div>
  <div ev-activities="course-form,courses" class="col-lg-7"><section ev-activities="course-form,courses" class="ev-card p-4 h-100">
 
@@ -60,7 +60,7 @@
    <div class="col-sm-4"><label for="course-credits" class="form-label">Credits</label><input id="course-credits" type="number" step=".01" min=".01" max="30" class="form-control" required/></div>
    <div class="col-sm-4"><label for="course-capacity" class="form-label">Seats</label><input id="course-capacity" type="number" min="1" max="5000" class="form-control" required/></div>
    <div class="col-12"><button class="btn btn-primary" type="submit">Add course</button></div>
-  </form><ul ev-activities="courses" data-ev-action="View Core and elective course offerings" data-ev-action-key="courses" id="courses" class="small mt-3"></ul>
+  </form><ul ev-activities="courses" data-ev-action="View Core and elective course offerings" data-ev-action-key="courses" id="courses" data-ev-empty="No course offerings yet." class="small mt-3"></ul>
  </section></div>
 </div>
 <section ev-activities="registration-form,finalize-form,registrations,term-results" class="ev-card p-4 mb-3">
@@ -79,9 +79,9 @@
    </form>
   </div>
   <div ev-activities="registrations,term-results" class="col-lg-7">
-   <ul ev-activities="registrations" data-ev-action="View Course registrations" data-ev-action-key="registrations" id="registrations" class="small"></ul>
+   <ul ev-activities="registrations" data-ev-action="View Course registrations" data-ev-action-key="registrations" id="registrations" data-ev-empty="No course registrations yet." class="small"></ul>
    <p ev-activities="term-results" data-ev-action="View transcript" data-ev-action-key="term-results" id="transcript" class="small text-secondary"></p>
-   <ul ev-activities="term-results" data-ev-action="View transcript" data-ev-action-key="term-results" id="term-results" class="small"></ul>
+   <ul ev-activities="term-results" data-ev-action="View transcript" data-ev-action-key="term-results" id="term-results" data-ev-empty="No results yet." class="small"></ul>
   </div>
  </div>
 </section>

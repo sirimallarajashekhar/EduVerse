@@ -239,3 +239,38 @@ test('Receipts can be downloaded as text',async()=>{
  assert.match(page.doc.getElementById('receipts').textContent,/UPI MANUAL/);
  page.dom.window.close();
 });
+test('Lists with no records say so instead of staying blank',async()=>{
+ const site=fs.readFileSync(path.join(repo,'src/EduVerse.Web/wwwroot/js/site.js'),'utf8');let checked=0;
+ for(const file of screens.filter(f=>f.includes('EduVerse.Web'))){
+  const source=fs.readFileSync(file,'utf8');const dom=new JSDOM(source);
+  const lists=[...dom.window.document.querySelectorAll('[data-ev-empty]')].map(n=>n.id).filter(id=>id!=='rank-rows');dom.window.close();
+  for(const id of lists){
+   const projected=project(source,id);const html=projected.serialize();projected.window.close();
+   const page=new JSDOM(html,{url:'https://eduverse.test/',runScripts:'outside-only'}),w=page.window;
+   w.document.body.insertAdjacentHTML('afterbegin','<input name="__RequestVerificationToken" value="t"/>');
+   w.fetch=async target=>{const p=new URL(target,w.location.origin).pathname;
+    return {ok:true,status:200,json:async()=>p.endsWith('/campuses')?[{id:'c1',code:'MAIN',name:'Main'}]
+     :/dashboard|summary|report$/.test(p)?{subscription:{status:'ACTIVE',features:[]}}:[]};};
+   w.eval(site);
+   for(const [,src] of source.matchAll(/<script[^>]*src="~([^"]+)"/g))w.eval(fs.readFileSync(path.join(repo,'src/EduVerse.Web/wwwroot',src),'utf8'));
+   await new Promise(resolve=>setTimeout(resolve,20));
+   const list=w.document.getElementById(id);
+   if(id==='campuses-list')assert.match(list.textContent,/Main/);
+   else assert.ok(list.children.length===1&&list.textContent.trim(),path.basename(path.dirname(file))+' '+id+' is blank');
+   checked++;page.window.close();
+  }
+ }
+ assert.ok(checked>35,'only '+checked+' lists checked');
+});
+test('An empty fee list is not reported when loading fails',async()=>{
+ const source=fs.readFileSync(path.join(repo,'src/EduVerse.Web/Views/FinanceAdmin/Index.cshtml'),'utf8');
+ const projected=project(source,'fee-list');const html=projected.serialize();projected.window.close();
+ const page=new JSDOM(html,{url:'https://eduverse.test/',runScripts:'outside-only'}),w=page.window;
+ w.fetch=async target=>String(target).includes('/bff/finance/')?{ok:false,status:500,json:async()=>({})}
+  :{ok:true,status:200,json:async()=>String(target).includes('campuses')?[{id:'c1',code:'MAIN',name:'Main'}]:[]};
+ for(const name of ['site.js','finance-admin.js'])w.eval(fs.readFileSync(path.join(repo,'src/EduVerse.Web/wwwroot/js',name),'utf8'));
+ await new Promise(resolve=>setTimeout(resolve,20));
+ assert.equal(w.document.getElementById('fee-list').textContent,'');
+ assert.match(w.document.getElementById('status').textContent,/500/);
+ page.window.close();
+});

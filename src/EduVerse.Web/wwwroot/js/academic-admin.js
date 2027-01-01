@@ -48,6 +48,7 @@
       const li = document.createElement('li');
       li.textContent = label(item);host?.append(li);
     }
+    window.evEmpty?.(host);
   };
   async function refresh() {
     if (!campus()) return;

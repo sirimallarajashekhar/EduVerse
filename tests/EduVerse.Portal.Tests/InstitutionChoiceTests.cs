@@ -57,7 +57,7 @@ public sealed class InstitutionChoiceTests
 
         var login = await client.GetStringAsync("/account/login");
         Assert.DoesNotContain("name=\"TenantSlug\"", login);
-        Assert.DoesNotContain("/platform/login", login);
+        Assert.Contains("/platform/login", login);
 
         using var first = await client.PostAsync("/account/login", new FormUrlEncodedContent(new Dictionary<string, string>
         {

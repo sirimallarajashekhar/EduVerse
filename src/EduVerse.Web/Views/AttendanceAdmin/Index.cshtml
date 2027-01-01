@@ -33,7 +33,7 @@
     <div class="col-sm-6"><label for="period-end" class="form-label">Ends at</label><input id="period-end" type="time" class="form-control" required /></div>
     <div class="col-12"><button class="btn btn-primary" type="submit">Add period</button></div>
    </form>
-   <ul ev-activities="period-list" data-ev-action="View Academic periods" data-ev-action-key="period-list" id="period-list" class="small mt-3"></ul>
+   <ul ev-activities="period-list" data-ev-action="View Academic periods" data-ev-action-key="period-list" id="period-list" data-ev-empty="No academic periods yet." class="small mt-3"></ul>
   </section>
  </div>
  <div ev-activities="timetable-form,timetable-list" class="col-lg-7">
@@ -48,7 +48,7 @@
     <div class="col-sm-6"><label for="teacher" class="form-label">Assigned faculty</label><select id="teacher" class="form-select" required></select></div>
     <div class="col-12"><button class="btn btn-primary" type="submit">Allocate timetable slot</button></div>
    </form>
-   <ul ev-activities="timetable-list" data-ev-action="View Timetable &amp; teacher allocation" data-ev-action-key="timetable-list" id="timetable-list" class="small mt-3"></ul>
+   <ul ev-activities="timetable-list" data-ev-action="View Timetable &amp; teacher allocation" data-ev-action-key="timetable-list" id="timetable-list" data-ev-empty="No timetable slots for this year yet." class="small mt-3"></ul>
   </section>
  </div>
 </div>
@@ -64,7 +64,7 @@
     <div class="col-12"><button class="btn btn-outline-primary" type="submit">Save student attendance</button></div>
    </form>
    <p id="student-summary" class="small mt-3"></p>
-   <ul ev-activities="student-marks" data-ev-action="View Student daily / period attendance" data-ev-action-key="student-marks" id="student-marks" class="small"></ul>
+   <ul ev-activities="student-marks" data-ev-action="View Student daily / period attendance" data-ev-action-key="student-marks" id="student-marks" data-ev-empty="No attendance recorded for this student yet." class="small"></ul>
   </section>
  </div>
  <div ev-activities="staff-mark-form,staff-marks" class="col-lg-6">
@@ -76,7 +76,7 @@
     <div class="col-12"><label for="staff-remarks" class="form-label">Remarks</label><input id="staff-remarks" maxlength="250" class="form-control" /></div>
     <div class="col-12"><button class="btn btn-outline-primary" type="submit">Save staff attendance</button></div>
    </form>
-   <ul ev-activities="staff-marks" data-ev-action="View Faculty / staff attendance" data-ev-action-key="staff-marks" id="staff-marks" class="small mt-3"></ul>
+   <ul ev-activities="staff-marks" data-ev-action="View Faculty / staff attendance" data-ev-action-key="staff-marks" id="staff-marks" data-ev-empty="No staff attendance recorded for this date." class="small mt-3"></ul>
   </section>
  </div>
 </div>

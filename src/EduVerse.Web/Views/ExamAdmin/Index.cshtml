@@ -69,7 +69,7 @@ F,0.00,34.99,0</textarea></div>
     <p id="min-marks-help" class="form-text mb-0">Keep 0 unless the test has negative marking. For example, 75 questions at −1 each: −75.</p></div>
    <div class="col-12"><button type="submit" class="btn btn-outline-primary">Add assessment</button></div>
   </form>
-  <ul ev-activities="assessments" data-ev-action="View Subject assessments &amp; schedule" data-ev-action-key="assessments" id="assessments" class="small mt-3"></ul>
+  <ul ev-activities="assessments" data-ev-action="View Subject assessments &amp; schedule" data-ev-action-key="assessments" id="assessments" data-ev-empty="No subject assessments for this examination yet." class="small mt-3"></ul>
  </section></div>
  <div ev-activities="mark-form,mark-list" class="col-lg-6"><section ev-activities="mark-form,mark-list" class="ev-card p-4 h-100">
 
@@ -79,7 +79,7 @@ F,0.00,34.99,0</textarea></div>
    <div class="col-sm-6 d-flex align-items-end"><label><input id="absent" type="checkbox"/> Absent (no numerical marks)</label></div>
    <div class="col-12"><button type="submit" class="btn btn-outline-primary">Save draft marks</button></div>
   </form>
-  <ul ev-activities="mark-list" data-ev-action="View Student marks entry" data-ev-action-key="mark-list" id="mark-list" class="small mt-3"></ul>
+  <ul ev-activities="mark-list" data-ev-action="View Student marks entry" data-ev-action-key="mark-list" id="mark-list" data-ev-empty="No marks entered yet." class="small mt-3"></ul>
  </section></div>
 </div>
 <section ev-activities="result-view,result-download" class="ev-card p-4">
@@ -97,7 +97,7 @@ F,0.00,34.99,0</textarea></div>
  <p id="rank-message" class="small text-secondary">Select a published examination.</p>
  <div class="table-responsive"><table class="table table-sm mb-0">
   <thead><tr><th scope="col">Rank</th><th scope="col">Rank in class / batch</th><th scope="col">Student</th><th scope="col">Class / batch</th><th scope="col">Marks</th><th scope="col">%</th></tr></thead>
-  <tbody id="rank-rows"></tbody>
+  <tbody id="rank-rows" data-ev-empty="No results to rank yet."></tbody>
  </table></div>
 </section>
 @section Scripts {<script src="~/js/exam-admin.js" asp-append-version="true"></script>}

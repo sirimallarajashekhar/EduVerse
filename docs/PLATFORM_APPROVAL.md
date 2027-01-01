@@ -32,6 +32,8 @@ If no matching identity user exists, provision one through a controlled DBA/admi
 - Operator-only `POST /api/v1/platform-admin/registrations/{id}/reject` with a review reason rejects without provisioning.
 - A second review of the same request returns HTTP 409. Duplicate tenant slugs also return HTTP 409 and rollback.
 - Approval emails the registration contact a one-time "set your password" link (valid 24 hours) with the institution code and sign-in address. The approval stands if the email fails: the console says so, and **Resend invitation** (`POST /api/v1/platform-admin/registrations/{id}/resend-invitation`) on the approved list sends a new link. Users can also request one at `/account/password-reset`.
+- `/account/password-reset` says so when the email settings below are missing, or when links are saved to a folder for testing. It never says whether an account exists.
+- Super Admin accounts sign in at `/platform/login` only. `/account/login` links there.
 - Sign-in needs only email and password. A user who belongs to several institutions is asked to choose one after the password is verified.
 
 ## Email settings (API)

@@ -19,6 +19,15 @@ public sealed class HomeController : Controller
             ? Redirect("/platform/console")
             : View();
 
+    /// <summary>Shown in place of a separately hosted module that is not responding (see Program.cs).</summary>
+    [Authorize,HttpGet("/module-unavailable")]
+    public IActionResult ModuleUnavailable()
+    {
+        Response.StatusCode=StatusCodes.Status503ServiceUnavailable;
+        Response.Headers.CacheControl="no-store";
+        return View();
+    }
+
     [HttpGet]
     public IActionResult Error() => View();
 }
