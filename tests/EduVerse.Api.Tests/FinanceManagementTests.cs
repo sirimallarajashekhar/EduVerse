@@ -179,6 +179,17 @@ public sealed class FinanceManagementTests:IAsyncLifetime
   using var listing=await client.GetAsync($"/api/v1/finance/payments?campusId={campus:D}");
   var results=(await listing.Content.ReadFromJsonAsync<PaymentRecord[]>())!;
   Assert.Single(results);
+
+  // Short numeric receipts: the retry and the refused payments above used no numbers, and payments
+  // recorded together never share one.
+  Assert.Matches("^20[0-9]{2}000001$",recorded.ReceiptNumber);
+  var together=await Task.WhenAll(Enumerable.Range(0,6).Select(async _=>
+  {
+   using var response=await PostWithKey(client,"/api/v1/finance/payments",payment with {Amount=1m},Guid.NewGuid().ToString("N"));
+   Assert.Equal(HttpStatusCode.OK,response.StatusCode);
+   return (await response.Content.ReadFromJsonAsync<PaymentRecord>())!.ReceiptNumber;
+  }));
+  Assert.Equal(Enumerable.Range(2,6),together.Select(number=>int.Parse(number[4..])).Order());
  }
  [Fact]
  public async Task ScholarshipReducesOutstandingAndRefundsAreIdempotent()
