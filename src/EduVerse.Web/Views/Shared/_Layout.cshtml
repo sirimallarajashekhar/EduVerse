@@ -45,6 +45,9 @@
             <a href="/platform/console/activities/platform-load-actions" class="ev-nav-item">
               <span class="ev-nav-icon"><ev-icon name="code" /></span><span>API actions</span>
             </a>
+            <a href="/platform/feedback" class="ev-nav-item" aria-current="@(currentPath.StartsWith("/platform/feedback",StringComparison.OrdinalIgnoreCase) ? "page" : null)">
+              <span class="ev-nav-icon"><ev-icon name="chat" /></span><span>Feedback</span>
+            </a>
           }
           else if(institutionAdmin)
           {

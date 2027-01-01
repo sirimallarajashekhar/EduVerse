@@ -44,15 +44,18 @@ public sealed class FeedbackController(IHttpClientFactory clients) : Controller
                 if (response.IsSuccessStatusCode)
                 {
                     var accepted = await response.Content.ReadFromJsonAsync<FeedbackAccepted>(cancellationToken: ct);
-                    TempData["Info"] = accepted?.Delivery == FeedbackAccepted.Folder
-                        ? "This EduVerse is set up for testing, so no email was sent. Your feedback was saved in the mail folder on the computer that runs EduVerse."
-                        : "Thank you. Your feedback has been sent.";
+                    TempData["Info"] = accepted?.Delivery switch
+                    {
+                        FeedbackAccepted.Folder => "This EduVerse is set up for testing, so no email was sent. Your feedback was saved.",
+                        FeedbackAccepted.Stored => "Thank you. Your feedback was saved for the EduVerse team.",
+                        _ => "Thank you. Your feedback has been sent."
+                    };
                     return RedirectToAction(nameof(Index));
                 }
                 error = response.StatusCode switch
                 {
                     HttpStatusCode.TooManyRequests => "You have sent several messages already. Please try again in an hour.",
-                    HttpStatusCode.ServiceUnavailable => "Feedback email is not set up on this EduVerse yet, so your message was not sent.",
+                    HttpStatusCode.ServiceUnavailable => "Feedback is not set up on this EduVerse yet, so your message was not sent.",
                     HttpStatusCode.Unauthorized => "Your session has ended. Copy your message, then sign in again.",
                     _ => "Your feedback could not be sent. Please try again later."
                 };

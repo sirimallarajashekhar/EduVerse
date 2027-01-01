@@ -29,27 +29,15 @@ public sealed class FeedbackSenderStore(string connectionString,ITenantContext t
     }
 }
 
-/// <summary>Emails feedback to the EduVerse owner from its own mail account (settings <c>Feedback:*</c>).</summary>
+/// <summary>Emails feedback to the EduVerse owner from the mail account saved by a platform operator.</summary>
 public sealed class FeedbackMailer(IConfiguration config):IDisposable
 {
     public const int HourlyLimit=5;
-    private const string Smtp="Feedback:Smtp";
 
     private readonly PartitionedRateLimiter<FeedbackSender> limiter=
         PartitionedRateLimiter.Create<FeedbackSender,(Guid,string)>(sender=>
             RateLimitPartition.GetFixedWindowLimiter((sender.TenantId,sender.SubjectId),_=>
                 new FixedWindowRateLimiterOptions{PermitLimit=HourlyLimit,Window=TimeSpan.FromHours(1),QueueLimit=0}));
-
-    /// <summary>EMAIL, FOLDER, or null while the settings are incomplete.</summary>
-    public string? Delivery
-    {
-        get
-        {
-            if(!Has("Feedback:To")||!Has(Smtp+":From"))return null;
-            if(Has(Smtp+":PickupDirectory"))return FeedbackAccepted.Folder;
-            return Has(Smtp+":Host")&&Has(Smtp+":Username")&&Has(Smtp+":Password")?FeedbackAccepted.Email:null;
-        }
-    }
 
     /// <summary>False once this person has used up the hourly limit.</summary>
     public bool TryTake(FeedbackSender sender)
@@ -58,8 +46,18 @@ public sealed class FeedbackMailer(IConfiguration config):IDisposable
         return lease.IsAcquired;
     }
 
-    public Task Send(FeedbackSender sender,string category,string message,CancellationToken ct)=>
-        new SmtpEmailSender(config,Smtp).SendAsync(Compose(config["Feedback:To"]!,sender,category,message),ct);
+    /// <summary>Returns EMAIL, or FOLDER when a local test installation saves mail as files
+    /// (<c>Feedback:PickupDirectory</c>).</summary>
+    public async Task<string> Send(FeedbackMailAccount account,OutboundMessage message,CancellationToken ct)
+    {
+        var folder=config["Feedback:PickupDirectory"];
+        var testing=!string.IsNullOrWhiteSpace(folder);
+        if(testing&&!SmtpMail.PickupAllowed(config))
+            throw new InvalidOperationException("Feedback:PickupDirectory is for local testing only.");
+        await SmtpMail.SendAsync(new SmtpSettings(account.Sender,account.Host,account.Port,
+            account.Sender,account.Password,testing?folder:null),message,ct);
+        return testing?FeedbackAccepted.Folder:FeedbackAccepted.Email;
+    }
 
     public static OutboundMessage Compose(string to,FeedbackSender sender,string category,string message)=>
         new(to,"Feedback from EDUVERSE - "+OneLine(sender.Institution),
@@ -70,8 +68,6 @@ public sealed class FeedbackMailer(IConfiguration config):IDisposable
     private static string OneLine(string text)=>
         string.Join(' ',string.Concat(text.Select(x=>char.IsControl(x)?' ':x))
             .Split(' ',StringSplitOptions.RemoveEmptyEntries));
-
-    private bool Has(string key)=>!string.IsNullOrWhiteSpace(config[key]);
 
     public void Dispose()=>limiter.Dispose();
 }

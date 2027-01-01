@@ -37,7 +37,7 @@ Provision **root-owned env files** at `/etc/eduverse/env/{api,portal,hrms,ams}.e
 
 | Process | Required config |
 | --- | --- |
-| API | `ConnectionStrings__EduVerse` (MySQL 8 TLS), `Authentication__Issuer`, `Authentication__Audience`, `Authentication__SigningKey` |
+| API | `ConnectionStrings__EduVerse` (MySQL 8 TLS), `Authentication__Issuer`, `Authentication__Audience`, `Authentication__SigningKey`; `Encryption__Key` for the feedback form (see `FEEDBACK.md`) |
 | Portal | `Api__BaseUrl=http://127.0.0.1:5201/`, `Auth__KeyRingPath=/var/lib/eduverse/keyring`, `ReverseProxy__Clusters__ams__Destinations__primary__Address=http://127.0.0.1:5202/`, `ReverseProxy__Clusters__hrms__Destinations__primary__Address=http://127.0.0.1:5203/` |
 | HRMS | `Api__BaseUrl=http://127.0.0.1:5201/`, `Auth__KeyRingPath=/var/lib/eduverse/keyring` |
 | AMS | Same as HRMS |
